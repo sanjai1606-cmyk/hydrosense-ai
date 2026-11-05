@@ -74,20 +74,20 @@ export default function AlertsView({ onAlertResolved }) {
   return (
     <div className="space-y-6">
       {/* Top Header & Refresh */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#0c1427]/80 backdrop-blur-md p-5 rounded-2xl border border-slate-800/80 shadow-xl">
         <div>
-          <h2 className="text-lg font-bold text-white flex items-center space-x-2">
+          <h2 className="text-xl font-bold text-white flex items-center space-x-2">
             <Radio className="h-5 w-5 text-amber-400 animate-pulse" />
             <span>Real-Time Incident Audit & Sensor Telemetry Feed</span>
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-400 mt-1">
             Automated event log for aquifer depletion warnings, hardware faults, and operator resolutions
           </p>
         </div>
 
         <button
           onClick={fetchAlerts}
-          className="flex items-center space-x-2 bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg text-xs font-semibold transition self-start md:self-auto"
+          className="flex items-center space-x-2 bg-[#111e38] hover:bg-slate-700 text-slate-200 px-4 py-2.5 rounded-xl text-xs font-semibold transition self-start md:self-auto cursor-pointer border border-slate-700 shadow"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>Refresh Feed</span>
@@ -96,45 +96,45 @@ export default function AlertsView({ onAlertResolved }) {
 
       {/* Summary KPI Badges */}
       {summary && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+          <div className="bg-[#0c1427]/80 backdrop-blur-md border border-slate-800/80 rounded-2xl p-5 flex items-center justify-between shadow-lg">
             <div>
-              <span className="text-xs text-slate-400 font-semibold uppercase tracking-wider block">
+              <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block">
                 Unresolved Incidents
               </span>
-              <div className="text-2xl font-black text-amber-400 mt-1">
+              <div className="text-3xl font-extrabold text-amber-400 mt-1 font-mono">
                 {summary.unresolved_alerts}
               </div>
             </div>
-            <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-400">
+            <div className="p-3 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
               <AlertTriangle className="h-6 w-6" />
             </div>
           </div>
 
-          <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+          <div className="bg-[#0c1427]/80 backdrop-blur-md border border-slate-800/80 rounded-2xl p-5 flex items-center justify-between shadow-lg">
             <div>
-              <span className="text-xs text-slate-400 font-semibold uppercase tracking-wider block">
+              <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block">
                 Critical Depletions
               </span>
-              <div className="text-2xl font-black text-red-400 mt-1">
+              <div className="text-3xl font-extrabold text-rose-400 mt-1 font-mono">
                 {summary.critical_alerts}
               </div>
             </div>
-            <div className="p-2.5 rounded-lg bg-red-500/10 text-red-400">
+            <div className="p-3 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20">
               <ShieldAlert className="h-6 w-6" />
             </div>
           </div>
 
-          <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+          <div className="bg-[#0c1427]/80 backdrop-blur-md border border-slate-800/80 rounded-2xl p-5 flex items-center justify-between shadow-lg">
             <div>
-              <span className="text-xs text-slate-400 font-semibold uppercase tracking-wider block">
+              <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block">
                 Warning Thresholds
               </span>
-              <div className="text-2xl font-black text-yellow-400 mt-1">
+              <div className="text-3xl font-extrabold text-yellow-400 mt-1 font-mono">
                 {summary.warning_alerts}
               </div>
             </div>
-            <div className="p-2.5 rounded-lg bg-yellow-500/10 text-yellow-400">
+            <div className="p-3 rounded-xl bg-yellow-500/10 text-yellow-400 border border-yellow-500/20">
               <Zap className="h-6 w-6" />
             </div>
           </div>
@@ -142,9 +142,9 @@ export default function AlertsView({ onAlertResolved }) {
       )}
 
       {/* Filter Tabs */}
-      <div className="flex items-center space-x-2 border-b border-slate-800 pb-3">
-        <Filter className="h-4 w-4 text-slate-500 mr-1" />
-        <span className="text-xs text-slate-400 font-semibold mr-2">Filter View:</span>
+      <div className="flex items-center space-x-1.5 bg-[#0b1325]/80 p-1.5 rounded-xl border border-slate-800/80 self-start">
+        <Filter className="h-4 w-4 text-slate-500 ml-2 mr-1" />
+        <span className="text-xs text-slate-400 font-semibold mr-2">Filter:</span>
         {[
           { id: 'ACTIVE', label: 'Active Incidents' },
           { id: 'ALL', label: 'All Events' },
@@ -154,10 +154,10 @@ export default function AlertsView({ onAlertResolved }) {
           <button
             key={f.id}
             onClick={() => setFilterState(f.id)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
               filterState === f.id
-                ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
-                : 'bg-slate-900 text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                ? 'bg-amber-500 text-slate-950 font-bold shadow-md shadow-amber-500/20'
+                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
             }`}
           >
             {f.label}
@@ -166,7 +166,7 @@ export default function AlertsView({ onAlertResolved }) {
       </div>
 
       {/* Incidents Table / List */}
-      <div className="bg-slate-900/60 border border-slate-800 rounded-xl overflow-hidden shadow-2xl">
+      <div className="bg-[#0c1427]/80 backdrop-blur-md border border-slate-800/80 rounded-2xl overflow-hidden shadow-2xl">
         {loading ? (
           <div className="p-12 text-center text-cyan-400 text-sm animate-pulse">
             Loading real-time audit trail...

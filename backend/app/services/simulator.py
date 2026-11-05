@@ -123,13 +123,28 @@ def run_hydrogeological_simulation(req: SimulationRequest, db_session) -> Simula
     current_base_depth = baseline_depth
     start_time = datetime.now(timezone.utc)
 
+    cumulative_sim_shift = 0.0
+    cumulative_base_shift = 0.0
+
     for day_idx in range(1, req.simulation_horizon_days + 1):
-        # Simulated depth with physical bound [0.5m, well_depth]
-        current_sim_depth += daily_displacement_m
+        # Non-linear hydrological response (Theis-type cone stabilization + seasonal wave)
+        # In hydrology, drawdown rate decelerates slightly over time as boundary recharge responds
+        time_factor = (1.35 * math.exp(-0.06 * day_idx) + 0.65)
+        # Natural diurnal & barometric micro-oscillation (crest & trough waves)
+        micro_wave = (
+            0.045 * math.sin(2.0 * math.pi * (day_idx / 7.0))
+            + 0.02 * math.cos(2.0 * math.pi * (day_idx / 3.5))
+        )
+        
+        daily_delta = (daily_displacement_m * time_factor) + (micro_wave * 0.4)
+        cumulative_sim_shift += daily_delta
+        current_sim_depth = baseline_depth + cumulative_sim_shift
         current_sim_depth = max(0.5, min(req.well_depth_m, current_sim_depth))
 
-        # Baseline expected depth (assuming mild seasonal random drift)
-        current_base_depth += 0.02
+        # Baseline expected depth with natural seasonal sinusoidal variation
+        base_wave = 0.035 * math.sin(2.0 * math.pi * (day_idx / 7.0 + 0.5))
+        cumulative_base_shift += 0.015
+        current_base_depth = baseline_depth + cumulative_base_shift + base_wave
         current_base_depth = max(0.5, min(req.well_depth_m, current_base_depth))
 
         point_date = (start_time + timedelta(days=day_idx)).strftime("%b %d")

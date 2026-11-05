@@ -20,7 +20,8 @@ import {
 } from 'lucide-react';
 import {
   ResponsiveContainer,
-  LineChart,
+  AreaChart,
+  Area,
   Line,
   XAxis,
   YAxis,
@@ -626,24 +627,37 @@ export default function SimulationView() {
                 </div>
               </div>
 
-              <div className="h-[320px] w-full">
+              <div className="h-[340px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={simulationResult.daily_trajectory} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                    <XAxis dataKey="date" stroke="#64748b" tick={{ fontSize: 11 }} />
+                  <AreaChart data={simulationResult.daily_trajectory} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="simScenarioGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.0} />
+                      </linearGradient>
+                      <linearGradient id="baselineGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#64748b" stopOpacity={0.15} />
+                        <stop offset="95%" stopColor="#64748b" stopOpacity={0.0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1a2947" vertical={false} />
+                    <XAxis dataKey="date" stroke="#64748b" tick={{ fontSize: 11, fill: '#94a3b8' }} tickLine={false} axisLine={{ stroke: '#1e293b' }} />
                     <YAxis
                       reversed={true}
-                      domain={['auto', 'auto']}
+                      domain={['dataMin - 0.5', 'dataMax + 0.5']}
                       stroke="#64748b"
-                      tick={{ fontSize: 11 }}
+                      tick={{ fontSize: 11, fill: '#94a3b8' }}
+                      tickLine={false}
+                      axisLine={{ stroke: '#1e293b' }}
                       unit="m"
                     />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#0f172a',
-                        borderColor: '#334155',
-                        borderRadius: '8px',
+                        backgroundColor: '#0b1325',
+                        borderColor: '#06b6d4',
+                        borderRadius: '12px',
                         fontSize: '12px',
+                        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5)',
                       }}
                     />
                     <ReferenceLine
@@ -658,23 +672,28 @@ export default function SimulationView() {
                       strokeDasharray="4 4"
                       label={{ value: 'Safe Threshold', fill: '#10b981', fontSize: 10, position: 'top' }}
                     />
-                    <Line
-                      type="monotone"
+                    <Area
+                      type="natural"
                       dataKey="baseline_depth_mbgl"
                       name="Baseline Depth"
                       stroke="#64748b"
                       strokeWidth={2}
+                      fillOpacity={1}
+                      fill="url(#baselineGradient)"
                       dot={false}
                     />
-                    <Line
-                      type="monotone"
+                    <Area
+                      type="natural"
                       dataKey="simulated_depth_mbgl"
                       name="Simulated Scenario"
                       stroke="#06b6d4"
                       strokeWidth={3}
-                      dot={{ r: 3, fill: '#06b6d4' }}
+                      fillOpacity={1}
+                      fill="url(#simScenarioGradient)"
+                      dot={{ r: 3.5, fill: '#06b6d4', stroke: '#070b16', strokeWidth: 1.5 }}
+                      activeDot={{ r: 6, fill: '#06b6d4', stroke: '#ffffff', strokeWidth: 2 }}
                     />
-                  </LineChart>
+                  </AreaChart>
                 </ResponsiveContainer>
               </div>
             </div>

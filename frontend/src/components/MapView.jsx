@@ -73,28 +73,28 @@ export default function MapView({ onSelectStation }) {
   return (
     <div className="space-y-6">
       {/* Top Header & Filter Controls */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#0c1427]/80 backdrop-blur-md p-5 rounded-2xl border border-slate-800/80 shadow-xl">
         <div>
-          <h2 className="text-lg font-bold text-white flex items-center space-x-2">
+          <h2 className="text-xl font-bold text-white flex items-center space-x-2">
             <Compass className="h-5 w-5 text-cyan-400" />
             <span>DWLR Geospatial Observation Grid</span>
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-400 mt-1">
             Real-time telemetry and aquifer risk assessment across regional monitoring borewells
           </p>
         </div>
 
         {/* Filter Pills */}
-        <div className="flex items-center space-x-2">
-          <span className="text-xs text-slate-400 font-medium">Filter:</span>
+        <div className="flex items-center space-x-1.5 bg-[#111e38] p-1 rounded-xl border border-slate-700/80">
+          <span className="text-[11px] text-slate-400 font-semibold px-2">Filter:</span>
           {['ALL', 'Safe', 'Semi-Critical', 'Critical'].map((st) => (
             <button
               key={st}
               onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 statusFilter === st
-                  ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20'
-                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  ? 'bg-cyan-500 text-slate-950 font-bold shadow-md shadow-cyan-500/20'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
               }`}
             >
               {st}
@@ -106,10 +106,10 @@ export default function MapView({ onSelectStation }) {
       {/* Main Grid: Map (Left 70%) & Selected Station Card (Right 30%) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Leaflet Map Container */}
-        <div className="lg:col-span-2 h-[540px] rounded-xl overflow-hidden border border-slate-800 shadow-2xl relative">
+        <div className="lg:col-span-2 h-[540px] rounded-2xl overflow-hidden border border-slate-800/80 shadow-2xl relative">
           {loading && (
-            <div className="absolute inset-0 bg-slate-950/80 z-20 flex items-center justify-center">
-              <span className="text-cyan-400 text-sm font-medium animate-pulse">Loading GIS coordinates...</span>
+            <div className="absolute inset-0 bg-[#070b16]/80 z-20 flex items-center justify-center backdrop-blur-sm">
+              <span className="text-cyan-400 text-sm font-semibold animate-pulse">Loading GIS coordinates...</span>
             </div>
           )}
 
@@ -118,7 +118,7 @@ export default function MapView({ onSelectStation }) {
             zoom={5}
             scrollWheelZoom={true}
             className="h-full w-full"
-            style={{ background: '#0b1329' }}
+            style={{ background: '#070b16' }}
           >
             {/* Esri Dark Gray Canvas Basemap (Free, No API Key Required) */}
             <TileLayer
@@ -174,18 +174,18 @@ export default function MapView({ onSelectStation }) {
         </div>
 
         {/* Selected Station Detail Sidebar */}
-        <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-6 flex flex-col justify-between">
+        <div className="bg-[#0c1427]/80 backdrop-blur-md border border-slate-800/80 rounded-2xl p-6 flex flex-col justify-between shadow-xl">
           {selectedStation ? (
             <div className="space-y-5">
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-mono text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded">
+                  <span className="text-xs font-mono text-cyan-400 bg-cyan-500/10 border border-cyan-500/25 px-2.5 py-1 rounded-lg">
                     {selectedStation.id}
                   </span>
                   <span
-                    className={`text-xs px-2.5 py-1 rounded-full font-bold ${
+                    className={`text-xs px-3 py-1 rounded-full font-bold ${
                       selectedStation.latest_status === 'Critical'
-                        ? 'bg-red-500/20 text-red-400 border border-red-500/30'
+                        ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
                         : selectedStation.latest_status === 'Semi-Critical'
                         ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
                         : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
@@ -199,15 +199,15 @@ export default function MapView({ onSelectStation }) {
               </div>
 
               {/* Water Depth Card */}
-              <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-4">
+              <div className="bg-[#111e38]/70 border border-slate-700/60 rounded-xl p-4">
                 <span className="text-xs text-slate-400 block mb-1">Current Water Table Depth</span>
-                <div className="text-3xl font-extrabold text-white flex items-baseline space-x-2">
+                <div className="text-3xl font-extrabold text-white flex items-baseline space-x-2 font-mono">
                   <span>{selectedStation.latest_water_level_mbgl || '--'}</span>
-                  <span className="text-sm font-normal text-slate-400">mbgl</span>
+                  <span className="text-sm font-normal text-slate-400 font-sans">mbgl</span>
                 </div>
-                <div className="mt-3 flex justify-between text-xs text-slate-400 border-t border-slate-800 pt-2">
-                  <span>Safe Threshold: {selectedStation.safe_threshold_mbgl}m</span>
-                  <span>Critical: {selectedStation.critical_threshold_mbgl}m</span>
+                <div className="mt-3 flex justify-between text-xs text-slate-400 border-t border-slate-700/60 pt-2 font-mono">
+                  <span>Safe: {selectedStation.safe_threshold_mbgl}m</span>
+                  <span className="text-rose-400">Crit: {selectedStation.critical_threshold_mbgl}m</span>
                 </div>
               </div>
 
@@ -219,7 +219,7 @@ export default function MapView({ onSelectStation }) {
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-800/60">
                   <span className="text-slate-400">Total Well Depth</span>
-                  <span className="text-slate-200 font-medium">{selectedStation.total_depth_m} meters</span>
+                  <span className="text-slate-200 font-medium font-mono">{selectedStation.total_depth_m} meters</span>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-800/60">
                   <span className="text-slate-400">GPS Coordinates</span>
@@ -231,7 +231,7 @@ export default function MapView({ onSelectStation }) {
               {onSelectStation && (
                 <button
                   onClick={() => onSelectStation(selectedStation)}
-                  className="w-full mt-4 flex items-center justify-center space-x-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold py-2.5 rounded-xl shadow-lg shadow-cyan-500/25 transition"
+                  className="w-full mt-4 flex items-center justify-center space-x-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold py-3 rounded-xl shadow-lg shadow-cyan-500/25 transition cursor-pointer"
                 >
                   <span>View 7-Day AI Forecast</span>
                   <ArrowRight className="h-4 w-4" />
