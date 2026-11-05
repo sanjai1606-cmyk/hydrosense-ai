@@ -1,22 +1,22 @@
 """
 FastAPI Entrypoint for Real-Time Groundwater Resource Evaluation System.
 """
-from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
-from typing import List
 from contextlib import asynccontextmanager
 
 from backend.app.core.config import settings
 from backend.app.core.database import get_db
 from backend.app.core.init_db import init_database
 from backend.app.models.station import Station
-from backend.app.schemas.station import StationResponse
+
+# Import Routers
+from backend.app.api.stations import router as stations_router
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Initialize tables and seed on application startup
     init_database()
     yield
 
@@ -28,7 +28,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS Middleware configuration
+# CORS Middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -36,6 +36,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Register Routers
+app.include_router(stations_router) 
 
 
 @app.get("/", tags=["Health"])
@@ -58,10 +61,3 @@ def health_check(db: Session = Depends(get_db)):
         "telemetry_service": "active",
         "ml_engine": "ready",
     }
-
-
-@app.get("/api/stations", response_model=List[StationResponse], tags=["Stations"])
-def list_stations(db: Session = Depends(get_db)):
-    """Retrieve all registered DWLR monitoring stations."""
-    stations = db.query(Station).filter(Station.is_active == True).all()
-    return stations
