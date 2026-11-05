@@ -18,6 +18,7 @@ from backend.app.models.station import Station
 from backend.app.api.stations import router as stations_router
 from backend.app.api.telemetry import router as telemetry_router
 from backend.app.api.analytics import router as analytics_router
+from backend.app.api.alerts import router as alerts_router
 
 
 @asynccontextmanager
@@ -58,6 +59,7 @@ app.add_middleware(
 app.include_router(stations_router)
 app.include_router(telemetry_router)
 app.include_router(analytics_router)
+app.include_router(alerts_router)
 
 
 @app.get("/", tags=["Health"])
