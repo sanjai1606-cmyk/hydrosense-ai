@@ -14,7 +14,7 @@ from backend.app.models.station import Station
 # Import Routers
 from backend.app.api.stations import router as stations_router
 from backend.app.api.telemetry import router as telemetry_router
-
+from backend.app.api.analytics import router as analytics_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -42,7 +42,7 @@ app.add_middleware(
 app.include_router(stations_router)
 app.include_router(telemetry_router)
 
-
+app.include_router(analytics_router)
 @app.get("/", tags=["Health"])
 def root():
     return {
