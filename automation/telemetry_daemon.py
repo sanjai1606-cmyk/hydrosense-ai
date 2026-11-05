@@ -26,6 +26,13 @@ FIELD_STATIONS = {
     "DWLR-RJ-003": {"depth": 29.80, "battery": 12.60, "temp": 27.5, "name": "Jaipur (Critical)"},
     "DWLR-PB-004": {"depth": 17.20, "battery": 12.50, "temp": 24.8, "name": "Ludhiana"},
     "DWLR-TN-005": {"depth": 8.60, "battery": 12.52, "temp": 26.8, "name": "Coimbatore"},
+    "DWLR-GJ-006": {"depth": 27.50, "battery": 12.58, "temp": 28.2, "name": "Ahmedabad"},
+    "DWLR-UP-007": {"depth": 7.80, "battery": 12.45, "temp": 25.1, "name": "Varanasi"},
+    "DWLR-WB-008": {"depth": 3.80, "battery": 12.50, "temp": 27.0, "name": "Kolkata"},
+    "DWLR-MP-009": {"depth": 12.40, "battery": 12.55, "temp": 26.3, "name": "Bhopal"},
+    "DWLR-AP-010": {"depth": 6.50, "battery": 12.62, "temp": 28.0, "name": "Visakhapatnam"},
+    "DWLR-KL-011": {"depth": 3.20, "battery": 12.40, "temp": 26.5, "name": "Palakkad"},
+    "DWLR-TG-012": {"depth": 25.40, "battery": 12.50, "temp": 27.8, "name": "Hyderabad (Critical)"},
 }
 
 

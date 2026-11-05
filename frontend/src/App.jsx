@@ -8,11 +8,13 @@ import {
   RefreshCw, 
   MapPin, 
   LineChart, 
-  Radio
+  Radio,
+  FlaskConical
 } from 'lucide-react';
 import MapView from './components/MapView.jsx';
 import ForecastView from './components/ForecastView.jsx';
 import AlertsView from './components/AlertsView.jsx';
+import SimulationView from './components/SimulationView.jsx';
 
 export default function App() {
   const [overview, setOverview] = useState(null);
@@ -80,6 +82,7 @@ export default function App() {
             { id: 'overview', label: 'Dashboard Overview', icon: Activity },
             { id: 'map', label: 'Geospatial Map', icon: MapPin },
             { id: 'charts', label: 'AI Trend Forecast', icon: LineChart },
+            { id: 'simulation', label: 'Scenario Simulator', icon: FlaskConical },
             { id: 'alerts', label: 'Incident Audit & Alerts', icon: Radio },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -177,7 +180,12 @@ export default function App() {
           />
         )}
 
-        {/* Tab 3: Incident Audit & Alerts (Day 18) */}
+        {/* Tab 3: Scenario Simulator */}
+        {activeTab === 'simulation' && (
+          <SimulationView />
+        )}
+
+        {/* Tab 4: Incident Audit & Alerts (Day 18) */}
         {activeTab === 'alerts' && (
           <AlertsView onAlertResolved={fetchOverview} />
         )}
