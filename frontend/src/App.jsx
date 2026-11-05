@@ -10,11 +10,13 @@ import {
   LineChart, 
   Radio
 } from 'lucide-react';
+import MapView from './components/MapView.jsx';
 
 export default function App() {
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('overview');
+  const [selectedStationForForecast, setSelectedStationForForecast] = useState(null);
 
   const fetchOverview = async () => {
     try {
@@ -31,6 +33,11 @@ export default function App() {
   useEffect(() => {
     fetchOverview();
   }, []);
+
+  const handleStationSelect = (station) => {
+    setSelectedStationForForecast(station);
+    setActiveTab('charts');
+  };
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
@@ -69,7 +76,7 @@ export default function App() {
         <div className="flex space-x-2 mb-8 border-b border-slate-800 pb-2">
           {[
             { id: 'overview', label: 'Dashboard Overview', icon: Activity },
-            { id: 'map', label: 'Geospatial Map (Day 16)', icon: MapPin },
+            { id: 'map', label: 'Geospatial Map', icon: MapPin },
             { id: 'charts', label: 'AI Trend Forecast (Day 17)', icon: LineChart },
             { id: 'alerts', label: 'Incident Audit (Day 18)', icon: Radio },
           ].map((tab) => {
@@ -155,26 +162,57 @@ export default function App() {
           </div>
         </div>
 
-        {/* Dashboard Placeholder for Days 16-18 */}
-        <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-8 text-center">
-          <div className="max-w-md mx-auto">
-            <div className="h-12 w-12 rounded-full bg-cyan-500/10 text-cyan-400 mx-auto flex items-center justify-center mb-4">
-              <Activity className="h-6 w-6" />
-            </div>
-            <h3 className="text-lg font-semibold text-white mb-2">Frontend Foundation Ready!</h3>
-            <p className="text-sm text-slate-400 mb-4">
-              The React + Vite + Tailwind shell is connected to your live FastAPI backend.
-            </p>
-            <div className="text-xs text-slate-500 bg-slate-900/80 p-3 rounded-lg border border-slate-800 text-left font-mono">
-              Next Up: Interactive Leaflet Map (Day 16) & Recharts AI Forecast Curves (Day 17)!
+        {/* Tab 1: Overview Tab (Shows Map directly) */}
+        {(activeTab === 'overview' || activeTab === 'map') && (
+          <MapView onSelectStation={handleStationSelect} />
+        )}
+
+        {/* Tab 2: AI Trend Forecast (Coming in Day 17) */}
+        {activeTab === 'charts' && (
+          <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-8 text-center">
+            <div className="max-w-md mx-auto">
+              <div className="h-12 w-12 rounded-full bg-cyan-500/10 text-cyan-400 mx-auto flex items-center justify-center mb-4">
+                <LineChart className="h-6 w-6" />
+              </div>
+              <h3 className="text-lg font-semibold text-white mb-2">AI Trend & Forecasting Engine</h3>
+              {selectedStationForForecast ? (
+                <p className="text-sm text-cyan-400 mb-4">
+                  Selected Station: {selectedStationForForecast.name} ({selectedStationForForecast.id})
+                </p>
+              ) : (
+                <p className="text-sm text-slate-400 mb-4">
+                  Select a station from the map to inspect its 90-day time-series history and 7-day XGBoost forecast.
+                </p>
+              )}
+              <div className="text-xs text-slate-500 bg-slate-900/80 p-3 rounded-lg border border-slate-800 font-mono">
+                Day 17 Deliverable: Recharts SVG Visualizer with Confidence Intervals!
+              </div>
             </div>
           </div>
-        </div>
+        )}
+
+        {/* Tab 3: Incident Audit (Coming in Day 18) */}
+        {activeTab === 'alerts' && (
+          <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-8 text-center">
+            <div className="max-w-md mx-auto">
+              <div className="h-12 w-12 rounded-full bg-amber-500/10 text-amber-400 mx-auto flex items-center justify-center mb-4">
+                <Radio className="h-6 w-6" />
+              </div>
+              <h3 className="text-lg font-semibold text-white mb-2">Live Incident Audit & Telemetry Feed</h3>
+              <p className="text-sm text-slate-400 mb-4">
+                Real-time event log for sensor anomalies and critical aquifer depletion alerts.
+              </p>
+              <div className="text-xs text-slate-500 bg-slate-900/80 p-3 rounded-lg border border-slate-800 font-mono">
+                Day 18 Deliverable: Interactive Alert Resolution & Audit Feed!
+              </div>
+            </div>
+          </div>
+        )}
       </main>
 
       {/* Footer */}
       <footer className="border-t border-slate-800 py-4 bg-slate-950 text-center text-xs text-slate-500">
-        DWLR Real-Time Groundwater Resource Evaluation Platform • FastAPI & ML Powered
+        DWLR Real-Time Groundwater Resource Evaluation Platform • Leaflet GIS & FastAPI Powered
       </footer>
     </div>
   );
