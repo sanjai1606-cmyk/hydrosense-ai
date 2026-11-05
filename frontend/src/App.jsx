@@ -11,6 +11,7 @@ import {
   Radio
 } from 'lucide-react';
 import MapView from './components/MapView.jsx';
+import ForecastView from './components/ForecastView.jsx';
 
 export default function App() {
   const [overview, setOverview] = useState(null);
@@ -77,7 +78,7 @@ export default function App() {
           {[
             { id: 'overview', label: 'Dashboard Overview', icon: Activity },
             { id: 'map', label: 'Geospatial Map', icon: MapPin },
-            { id: 'charts', label: 'AI Trend Forecast (Day 17)', icon: LineChart },
+            { id: 'charts', label: 'AI Trend Forecast', icon: LineChart },
             { id: 'alerts', label: 'Incident Audit (Day 18)', icon: Radio },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -162,33 +163,17 @@ export default function App() {
           </div>
         </div>
 
-        {/* Tab 1: Overview Tab (Shows Map directly) */}
+        {/* Tab 1: Overview Tab / Map Tab */}
         {(activeTab === 'overview' || activeTab === 'map') && (
           <MapView onSelectStation={handleStationSelect} />
         )}
 
-        {/* Tab 2: AI Trend Forecast (Coming in Day 17) */}
+        {/* Tab 2: AI Trend Forecast (Day 17) */}
         {activeTab === 'charts' && (
-          <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-8 text-center">
-            <div className="max-w-md mx-auto">
-              <div className="h-12 w-12 rounded-full bg-cyan-500/10 text-cyan-400 mx-auto flex items-center justify-center mb-4">
-                <LineChart className="h-6 w-6" />
-              </div>
-              <h3 className="text-lg font-semibold text-white mb-2">AI Trend & Forecasting Engine</h3>
-              {selectedStationForForecast ? (
-                <p className="text-sm text-cyan-400 mb-4">
-                  Selected Station: {selectedStationForForecast.name} ({selectedStationForForecast.id})
-                </p>
-              ) : (
-                <p className="text-sm text-slate-400 mb-4">
-                  Select a station from the map to inspect its 90-day time-series history and 7-day XGBoost forecast.
-                </p>
-              )}
-              <div className="text-xs text-slate-500 bg-slate-900/80 p-3 rounded-lg border border-slate-800 font-mono">
-                Day 17 Deliverable: Recharts SVG Visualizer with Confidence Intervals!
-              </div>
-            </div>
-          </div>
+          <ForecastView
+            selectedStationId={selectedStationForForecast?.id}
+            onBackToMap={() => setActiveTab('map')}
+          />
         )}
 
         {/* Tab 3: Incident Audit (Coming in Day 18) */}
@@ -212,7 +197,7 @@ export default function App() {
 
       {/* Footer */}
       <footer className="border-t border-slate-800 py-4 bg-slate-950 text-center text-xs text-slate-500">
-        DWLR Real-Time Groundwater Resource Evaluation Platform • Leaflet GIS & FastAPI Powered
+        DWLR Real-Time Groundwater Resource Evaluation Platform • Recharts & XGBoost Forecasting
       </footer>
     </div>
   );
