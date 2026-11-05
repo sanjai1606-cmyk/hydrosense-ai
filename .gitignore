@@ -1,0 +1,45 @@
+# Python virtual environment
+.venv/
+venv/
+ENV/
+env/
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pytest_cache/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Node / Frontend
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Database
+*.sqlite
+*.sqlite3
+*.db
+
+# ML model weights & large datasets
+*.pkl
+*.joblib
+*.h5
+*.onnx
+ml_engine/saved_models/*.joblib
+ml_engine/saved_models/*.pkl
+!ml_engine/saved_models/.gitkeep
+ml_engine/data/*.csv
+!ml_engine/data/.gitkeep
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
