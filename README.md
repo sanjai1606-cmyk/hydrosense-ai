@@ -137,7 +137,7 @@ Run the entire backend with SQLite volume persistence in a single command:
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-username/hydrosense-ai.git
+git clone https://github.com/sanjai1606-cmyk/hydrosense-ai.git
 cd hydrosense-ai
 
 # Start containerized backend service
