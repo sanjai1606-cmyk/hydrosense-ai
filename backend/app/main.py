@@ -20,6 +20,7 @@ from backend.app.api.telemetry import router as telemetry_router
 from backend.app.api.analytics import router as analytics_router
 from backend.app.api.alerts import router as alerts_router
 from backend.app.api.simulation import router as simulation_router
+from backend.app.api.auth import router as auth_router
 
 
 @asynccontextmanager
@@ -57,6 +58,7 @@ app.add_middleware(
 )
 
 # Register Routers
+app.include_router(auth_router)
 app.include_router(stations_router)
 app.include_router(telemetry_router)
 app.include_router(analytics_router)

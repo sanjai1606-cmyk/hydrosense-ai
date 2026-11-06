@@ -14,7 +14,7 @@ import {
   Zap,
 } from 'lucide-react';
 
-export default function AlertsView({ onAlertResolved }) {
+export default function AlertsView({ onAlertResolved, currentUser, onOpenLogin }) {
   const [alerts, setAlerts] = useState([]);
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -48,6 +48,11 @@ export default function AlertsView({ onAlertResolved }) {
   }, [filterState]);
 
   const handleResolveAlert = async (alertId) => {
+    if (!currentUser) {
+      if (onOpenLogin) onOpenLogin();
+      return;
+    }
+
     try {
       setResolvingId(alertId);
       const res = await axios.patch(`/api/alerts/${alertId}/resolve`);

@@ -10,19 +10,64 @@ import {
   LineChart, 
   Radio,
   FlaskConical,
-  Sparkles
+  Sparkles,
+  Lock,
+  LogOut,
+  User,
+  Shield,
+  Zap
 } from 'lucide-react';
 import MapView from './components/MapView.jsx';
 import ForecastView from './components/ForecastView.jsx';
 import AlertsView from './components/AlertsView.jsx';
 import SimulationView from './components/SimulationView.jsx';
 import DashboardOverview from './components/DashboardOverview.jsx';
+import LoginModal from './components/LoginModal.jsx';
+
+// Configure Axios Authorization Header Interceptor
+axios.interceptors.request.use((config) => {
+  const token = localStorage.getItem('hydrosense_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
 
 export default function App() {
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('overview');
   const [selectedStationForForecast, setSelectedStationForForecast] = useState(null);
+
+  // Authentication State
+  const [currentUser, setCurrentUser] = useState(null);
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+
+  // Load user from localStorage on initial render
+  useEffect(() => {
+    const savedUser = localStorage.getItem('hydrosense_user');
+    const savedToken = localStorage.getItem('hydrosense_token');
+    if (savedUser && savedToken) {
+      try {
+        setCurrentUser(JSON.parse(savedUser));
+      } catch (e) {
+        localStorage.removeItem('hydrosense_user');
+        localStorage.removeItem('hydrosense_token');
+      }
+    }
+  }, []);
+
+  const handleLoginSuccess = (user, token) => {
+    setCurrentUser(user);
+    localStorage.setItem('hydrosense_user', JSON.stringify(user));
+    localStorage.setItem('hydrosense_token', token);
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    localStorage.removeItem('hydrosense_user');
+    localStorage.removeItem('hydrosense_token');
+  };
 
   const fetchOverview = async () => {
     try {
@@ -64,20 +109,62 @@ export default function App() {
                   v2.0 Pro
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 font-medium">Real-Time DWLR Telemetry & Aquifer Intelligence Grid</p>
+              <p className="text-[11px] text-slate-400 font-medium hidden sm:block">
+                Real-Time DWLR Telemetry & Aquifer Intelligence Grid
+              </p>
             </div>
           </div>
 
+          {/* Right Action Cluster: Status + User Auth Controls */}
           <div className="flex items-center space-x-3 sm:space-x-4">
-            <div className="flex items-center space-x-2 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-3 py-1.5 rounded-full backdrop-blur-md">
+            <div className="hidden md:flex items-center space-x-2 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-3 py-1.5 rounded-full backdrop-blur-md">
               <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span className="font-semibold hidden sm:inline">FastAPI & ML Engine Active</span>
-              <span className="font-semibold sm:hidden">Online</span>
+              <span className="font-semibold">FastAPI & ML Active</span>
             </div>
+
+            {/* User Session Controller */}
+            {currentUser ? (
+              <div className="flex items-center space-x-2.5 bg-[#111e38] border border-slate-700/80 px-3 py-1.5 rounded-xl shadow-inner">
+                <div className="text-left hidden sm:block">
+                  <div className="text-xs font-bold text-white flex items-center space-x-1.5">
+                    <span>{currentUser.full_name?.split(' ')[0] || 'Officer'}</span>
+                    <span
+                      className={`text-[9px] px-1.5 py-0.2 rounded font-extrabold uppercase ${
+                        currentUser.role === 'ADMIN'
+                          ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
+                          : currentUser.role === 'OPERATOR'
+                          ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
+                          : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                      }`}
+                    >
+                      {currentUser.role}
+                    </span>
+                  </div>
+                  <div className="text-[10px] text-slate-400">{currentUser.email}</div>
+                </div>
+
+                <button
+                  onClick={handleLogout}
+                  className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-slate-800 transition cursor-pointer"
+                  title="Sign Out"
+                >
+                  <LogOut className="h-4 w-4" />
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setIsLoginModalOpen(true)}
+                className="flex items-center space-x-1.5 px-3.5 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 text-xs font-bold rounded-xl shadow-lg shadow-cyan-500/20 transition cursor-pointer"
+              >
+                <Lock className="h-3.5 w-3.5" />
+                <span>Portal Login</span>
+              </button>
+            )}
+
             <button 
               onClick={fetchOverview}
               className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800/80 transition cursor-pointer border border-transparent hover:border-slate-700"
-              title="Refresh Data"
+              title="Refresh Telemetry"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
@@ -191,7 +278,7 @@ export default function App() {
           <MapView onSelectStation={handleStationSelect} />
         )}
 
-        {/* Tab 2: AI Trend Forecast */}
+        {/* Tab 3: AI Trend Forecast */}
         {activeTab === 'charts' && (
           <ForecastView
             selectedStationId={selectedStationForForecast?.id}
@@ -199,16 +286,27 @@ export default function App() {
           />
         )}
 
-        {/* Tab 3: Scenario Simulator */}
+        {/* Tab 4: Scenario Simulator */}
         {activeTab === 'simulation' && (
           <SimulationView />
         )}
 
-        {/* Tab 4: Incident Audit & Alerts */}
+        {/* Tab 5: Incident Audit & Alerts */}
         {activeTab === 'alerts' && (
-          <AlertsView onAlertResolved={fetchOverview} />
+          <AlertsView 
+            onAlertResolved={fetchOverview} 
+            currentUser={currentUser}
+            onOpenLogin={() => setIsLoginModalOpen(true)}
+          />
         )}
       </main>
+
+      {/* Login & Registration Modal */}
+      <LoginModal
+        isOpen={isLoginModalOpen}
+        onClose={() => setIsLoginModalOpen(false)}
+        onLoginSuccess={handleLoginSuccess}
+      />
 
       {/* Footer */}
       <footer className="border-t border-slate-800/80 py-5 bg-[#070b16] text-center text-xs text-slate-500 relative z-10">

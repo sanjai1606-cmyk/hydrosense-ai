@@ -6,6 +6,30 @@ from backend.app.core.database import Base, engine, SessionLocal
 from backend.app.models.station import Station
 from backend.app.models.reading import WaterReading
 from backend.app.models.alert import AlertLog
+from backend.app.models.user import User
+from backend.app.core.security import hash_password
+
+
+DEFAULT_USERS = [
+    {
+        "email": "admin@hydrosense.ai",
+        "full_name": "Dr. Rajesh Sharma (Chief Hydrogeologist)",
+        "password": "Admin@2026",
+        "role": "ADMIN",
+    },
+    {
+        "email": "officer@hydrosense.ai",
+        "full_name": "Ananya Sen (Regional Field Officer)",
+        "password": "Officer@2026",
+        "role": "OPERATOR",
+    },
+    {
+        "email": "viewer@hydrosense.ai",
+        "full_name": "Public Environmental Auditor",
+        "password": "Viewer@2026",
+        "role": "VIEWER",
+    },
+]
 
 
 SAMPLE_STATIONS = [
@@ -175,6 +199,23 @@ def init_database():
             print(f"Seeded {len(SAMPLE_STATIONS)} initial stations.")
         else:
             print(f"Database already contains {existing_count} stations. Skipping seed.")
+        # Seed users if not present
+        existing_users = db.query(User).count()
+        if existing_users == 0:
+            print("Seeding default authentication users...")
+            for u in DEFAULT_USERS:
+                user_obj = User(
+                    email=u["email"],
+                    full_name=u["full_name"],
+                    hashed_password=hash_password(u["password"]),
+                    role=u["role"],
+                    is_active=True,
+                )
+                db.add(user_obj)
+            db.commit()
+            print(f"Seeded {len(DEFAULT_USERS)} default users.")
+        else:
+            print(f"Database already contains {existing_users} users. Skipping user seed.")
     finally:
         db.close()
 
