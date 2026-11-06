@@ -16,6 +16,7 @@ import MapView from './components/MapView.jsx';
 import ForecastView from './components/ForecastView.jsx';
 import AlertsView from './components/AlertsView.jsx';
 import SimulationView from './components/SimulationView.jsx';
+import DashboardOverview from './components/DashboardOverview.jsx';
 
 export default function App() {
   const [overview, setOverview] = useState(null);
@@ -177,8 +178,16 @@ export default function App() {
           </div>
         </div>
 
-        {/* Tab 1: Overview Tab / Map Tab */}
-        {(activeTab === 'overview' || activeTab === 'map') && (
+        {/* Tab 1: Dashboard Overview (Executive Command Center) */}
+        {activeTab === 'overview' && (
+          <DashboardOverview 
+            onSelectStation={handleStationSelect}
+            onNavigateTab={(tab) => setActiveTab(tab)}
+          />
+        )}
+
+        {/* Tab 2: Geospatial Grid (Interactive Satellite GIS Map) */}
+        {activeTab === 'map' && (
           <MapView onSelectStation={handleStationSelect} />
         )}
 
