@@ -24,7 +24,11 @@ import SimulationView from './components/SimulationView.jsx';
 import DashboardOverview from './components/DashboardOverview.jsx';
 import LoginModal from './components/LoginModal.jsx';
 
-// Configure Axios Authorization Header Interceptor
+// Configure Axios Base URL and Authorization Header Interceptor
+if (import.meta.env.VITE_API_URL) {
+  axios.defaults.baseURL = import.meta.env.VITE_API_URL;
+}
+
 axios.interceptors.request.use((config) => {
   const token = localStorage.getItem('hydrosense_token');
   if (token) {
