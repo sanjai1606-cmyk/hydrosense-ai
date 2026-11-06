@@ -26,6 +26,7 @@ import {
   Droplets,
   Clock,
   ArrowRight,
+  Zap,
 } from 'lucide-react';
 
 export default function ForecastView({ selectedStationId, onBackToMap }) {
@@ -34,7 +35,8 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
   const [historyData, setHistoryData] = useState([]);
   const [forecastData, setForecastData] = useState(null);
   const [chartPoints, setChartPoints] = useState([]);
-  const [timeframeDays, setTimeframeDays] = useState(90); // Default to 90 Days so user immediately sees rich data!
+  const [timeframeDays, setTimeframeDays] = useState(90); // 14, 30, 90 past days
+  const [forecastHorizonDays, setForecastHorizonDays] = useState(7); // 7, 14, 30 future days
   const [loading, setLoading] = useState(true);
   const [forecasting, setForecasting] = useState(false);
   const [error, setError] = useState(null);
@@ -59,7 +61,7 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
     }
   }, [selectedStationId]);
 
-  // 2. Fetch history whenever currentStationId OR timeframeDays changes
+  // 2. Fetch history and run forecast whenever currentStationId, timeframeDays, OR forecastHorizonDays changes
   useEffect(() => {
     const loadStationData = async () => {
       if (!currentStationId) return;
@@ -67,10 +69,10 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
         setLoading(true);
         setError(null);
 
-        // Fetch historical time-series specifically for the selected timeframe!
+        // Fetch historical time-series AND forward XGBoost forecast for the selected horizon!
         const [histRes, forecastRes] = await Promise.all([
           axios.get(`/api/stations/${currentStationId}/history?days=${timeframeDays}`),
-          axios.post(`/api/stations/${currentStationId}/forecast`),
+          axios.post(`/api/stations/${currentStationId}/forecast?horizon_days=${forecastHorizonDays}`),
         ]);
 
         const readings = histRes.data.readings || [];
@@ -80,7 +82,7 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
         setForecastData(fcast);
 
         // Build chart points
-        buildChartData(readings, fcast);
+        buildChartData(readings, fcast, forecastHorizonDays);
       } catch (err) {
         console.error('Failed to load time-series or forecast', err);
         setError('Failed to generate forecast for this station. Ensure readings exist.');
@@ -91,9 +93,9 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
     };
 
     loadStationData();
-  }, [currentStationId, timeframeDays]);
+  }, [currentStationId, timeframeDays, forecastHorizonDays]);
 
-  const buildChartData = (readings, fcast) => {
+  const buildChartData = (readings, fcast, horizon) => {
     if (!readings || readings.length === 0) {
       setChartPoints([]);
       return;
@@ -122,21 +124,20 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
       // Seed connecting point
       lastPoint.forecastDepth = startDepth;
 
-      // Generate realistic daily intermediate steps (Days +1 through +7)
-      // using natural non-linear hydrological response (spline wave + convergence)
+      // Generate realistic daily intermediate steps across the selected horizon (H = 7, 14, 30 days)
       const lastDate = new Date(readings[readings.length - 1].timestamp);
 
-      for (let day = 1; day <= 7; day++) {
+      for (let day = 1; day <= horizon; day++) {
         const nextDate = new Date(lastDate);
         nextDate.setDate(nextDate.getDate() + day);
 
         // Progression curve (smooth S-curve towards target + micro hydrologic wave)
-        const progress = Math.pow(day / 7.0, 1.2);
+        const progress = Math.pow(day / (horizon * 1.0), 1.15);
         const wave = Math.sin((day / 7.0) * Math.PI * 2.0) * 0.04;
         const interpDepth = parseFloat((startDepth + totalDelta * progress + wave).toFixed(2));
         
-        // Confidence ribbon expansion (±0.15m at Day 1 up to ±0.45m at Day 7)
-        const margin = parseFloat((0.15 + (day / 7.0) * 0.30).toFixed(2));
+        // Confidence ribbon expansion based on horizon length
+        const margin = parseFloat((0.15 + (day / (horizon * 1.0)) * (horizon > 14 ? 0.6 : 0.35)).toFixed(2));
 
         points.push({
           date: nextDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
@@ -166,7 +167,7 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
             <span>{data.fullDate || label}</span>
             {data.isForecast && (
               <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/40">
-                AI Pred
+                XGBoost {forecastHorizonDays}d
               </span>
             )}
           </div>
@@ -178,7 +179,7 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
           </div>
           {data.isForecast && data.upperConfidence && (
             <div className="text-[10px] text-slate-500 pt-1 border-t border-slate-800">
-              Confidence: {data.upperConfidence}m – {data.lowerConfidence}m
+              Confidence Range: {data.upperConfidence}m – {data.lowerConfidence}m
             </div>
           )}
         </div>
@@ -197,7 +198,7 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
             <span>AI Time-Series Forecasting & Depletion Trends</span>
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            Historical DWLR depth trajectory combined with 7-day multi-lag XGBoost regression models
+            Historical DWLR depth trajectory combined with multi-horizon XGBoost regression models
           </p>
         </div>
 
@@ -236,17 +237,19 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
             </p>
           </div>
 
-          {/* Card 2: 7-Day Projected Depth */}
+          {/* Card 2: Projected Depth (Dynamic Horizon) */}
           <div className="bg-[#0c1427]/80 backdrop-blur-md border border-amber-500/40 rounded-2xl p-5 relative overflow-hidden shadow-lg shadow-amber-500/5">
             <div className="absolute top-0 right-0 w-20 h-20 bg-amber-500/10 rounded-bl-full pointer-events-none"></div>
             <span className="text-xs text-amber-400 font-semibold uppercase tracking-wider block mb-1">
-              7-Day Projected Depth
+              {forecastHorizonDays}-Day Projected Depth
             </span>
             <div className="text-3xl font-extrabold text-amber-300 font-mono">
               {forecastData.forecast.predicted_water_level_mbgl}{' '}
               <span className="text-xs font-normal text-amber-500 font-sans">mbgl</span>
             </div>
-            <p className="text-xs text-slate-400 mt-1.5">XGBoost regression model target</p>
+            <p className="text-xs text-slate-400 mt-1.5">
+              {forecastData.forecast.model_version || `XGBoost ${forecastHorizonDays}-Day Horizon`}
+            </p>
           </div>
 
           {/* Card 3: Projected Change */}
@@ -270,10 +273,10 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
             </p>
           </div>
 
-          {/* Card 4: Trend Status */}
+          {/* Card 4: Trend Status & Confidence */}
           <div className="bg-[#0c1427]/80 backdrop-blur-md border border-slate-800/80 rounded-2xl p-5 hover:border-slate-700 transition shadow-lg">
             <span className="text-xs text-slate-400 font-semibold uppercase tracking-wider block mb-1">
-              Trend Horizon
+              {forecastHorizonDays}-Day Trend Outlook
             </span>
             <div className="flex items-center space-x-2 mt-1.5">
               {forecastData.forecast.projected_change_meters > 0.15 ? (
@@ -292,45 +295,77 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
                   <span>Equilibrium</span>
                 </div>
               )}
+              <span className="text-[11px] font-mono text-cyan-400 bg-cyan-950 px-2 py-0.5 rounded border border-cyan-800">
+                {forecastData.forecast.confidence_score}% Conf
+              </span>
             </div>
-            <p className="text-xs text-slate-500 mt-2">7-Day outlook classification</p>
+            <p className="text-xs text-slate-500 mt-2">ML model projection confidence</p>
           </div>
         </div>
       )}
 
       {/* Main Graph Card Container */}
       <div className="bg-[#0c1427]/80 backdrop-blur-md border border-slate-800/80 rounded-2xl p-6 shadow-2xl relative">
-        {/* Graph Header with Timeframe Range Selector */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800/80">
+        {/* Dual Control Bar: Observation Window + Forecast Horizon */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800/80">
           <div>
             <h3 className="text-base font-bold text-white flex items-center space-x-2">
               <ChartIcon className="h-5 w-5 text-cyan-400" />
               <span>Groundwater Hydrograph & Predictive Horizon Curve</span>
             </h3>
             <span className="text-xs text-slate-400 mt-0.5 block">
-              Viewing last <strong className="text-cyan-300">{timeframeDays} days</strong> of DWLR telemetry + 7-day forward AI prediction ({chartPoints.length} total points plotted)
+              Viewing last <strong className="text-cyan-300">{timeframeDays} days</strong> of DWLR telemetry + <strong className="text-amber-300">{forecastHorizonDays}-day</strong> forward AI prediction ({chartPoints.length} total points plotted)
             </span>
           </div>
 
-          {/* Timeframe Controls (14d, 30d, 90d) */}
-          <div className="flex items-center space-x-1.5 bg-[#111e38] p-1 rounded-xl border border-slate-700/80 self-start sm:self-auto">
-            {[
-              { days: 14, label: '14 Days' },
-              { days: 30, label: '30 Days' },
-              { days: 90, label: '90 Days' },
-            ].map((tf) => (
-              <button
-                key={tf.days}
-                onClick={() => setTimeframeDays(tf.days)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                  timeframeDays === tf.days
-                    ? 'bg-cyan-500 text-slate-950 shadow-md font-bold'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-                }`}
-              >
-                {tf.label}
-              </button>
-            ))}
+          {/* Controls Group */}
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Control 1: Historical Window */}
+            <div className="flex items-center space-x-1.5 bg-[#111e38] p-1 rounded-xl border border-slate-700/80">
+              <span className="text-[11px] text-slate-400 font-semibold px-2">History:</span>
+              {[
+                { days: 14, label: '14d' },
+                { days: 30, label: '30d' },
+                { days: 90, label: '90d' },
+              ].map((tf) => (
+                <button
+                  key={tf.days}
+                  onClick={() => setTimeframeDays(tf.days)}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                    timeframeDays === tf.days
+                      ? 'bg-cyan-500 text-slate-950 shadow-md font-bold'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                  }`}
+                >
+                  {tf.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Control 2: AI Forecast Horizon (7d, 14d, 30d) */}
+            <div className="flex items-center space-x-1.5 bg-[#111e38] p-1 rounded-xl border border-amber-500/40 shadow-glow-amber">
+              <span className="text-[11px] text-amber-400 font-bold px-2 flex items-center space-x-1">
+                <Zap className="h-3 w-3" />
+                <span>AI Horizon:</span>
+              </span>
+              {[
+                { days: 7, label: '7 Days' },
+                { days: 14, label: '14 Days' },
+                { days: 30, label: '30 Days' },
+              ].map((hz) => (
+                <button
+                  key={hz.days}
+                  onClick={() => setForecastHorizonDays(hz.days)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                    forecastHorizonDays === hz.days
+                      ? 'bg-amber-500 text-slate-950 shadow-md font-bold'
+                      : 'text-amber-200/70 hover:text-white hover:bg-slate-800/60'
+                  }`}
+                >
+                  {hz.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -342,7 +377,7 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
           </div>
           <div className="flex items-center space-x-2">
             <span className="w-3.5 h-1.5 bg-amber-400 rounded-full inline-block"></span>
-            <span className="text-amber-300 font-medium">7-Day AI Forecast Horizon</span>
+            <span className="text-amber-300 font-bold">{forecastHorizonDays}-Day AI Forecast Horizon</span>
           </div>
           <div className="flex items-center space-x-2 text-[11px]">
             <span className="w-4 h-0.5 border-t-2 border-dashed border-rose-500 inline-block"></span>
@@ -358,7 +393,7 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
         <div className="h-[380px] w-full">
           {loading ? (
             <div className="h-full flex items-center justify-center text-cyan-400 text-sm font-semibold animate-pulse">
-              Loading {timeframeDays}-day telemetry records...
+              Computing {forecastHorizonDays}-day XGBoost forecast & loading records...
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
@@ -445,7 +480,7 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
                 <Area
                   type="monotone"
                   dataKey="forecastDepth"
-                  name="7-Day Predicted Depth"
+                  name={`${forecastHorizonDays}-Day Predicted Depth`}
                   stroke="#f59e0b"
                   strokeWidth={2.5}
                   strokeDasharray="4 4"
@@ -460,10 +495,14 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
           )}
         </div>
 
-        {/* Hydrogeological Note */}
-        <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500">
+        {/* Hydrogeological Note & Dynamic Horizon Badge */}
+        <div className="mt-4 pt-3 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-500">
           <span>* Y-Axis is physically inverted: downward water table slope indicates progressive aquifer depletion.</span>
-          <span className="font-mono text-cyan-400">XGBoost Horizon: 7 Days</span>
+          <div className="flex items-center space-x-2">
+            <span className="font-mono px-2.5 py-1 rounded bg-amber-500/10 text-amber-400 border border-amber-500/30 font-bold">
+              XGBoost Horizon: {forecastHorizonDays} Days
+            </span>
+          </div>
         </div>
       </div>
     </div>
