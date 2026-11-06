@@ -34,7 +34,7 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
   const [historyData, setHistoryData] = useState([]);
   const [forecastData, setForecastData] = useState(null);
   const [chartPoints, setChartPoints] = useState([]);
-  const [timeframeDays, setTimeframeDays] = useState(14); // 14, 30, 90
+  const [timeframeDays, setTimeframeDays] = useState(90); // Default to 90 Days so user immediately sees rich data!
   const [loading, setLoading] = useState(true);
   const [forecasting, setForecasting] = useState(false);
   const [error, setError] = useState(null);
@@ -59,7 +59,7 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
     }
   }, [selectedStationId]);
 
-  // 2. Fetch history and run forecast when currentStationId changes
+  // 2. Fetch history whenever currentStationId OR timeframeDays changes
   useEffect(() => {
     const loadStationData = async () => {
       if (!currentStationId) return;
@@ -67,19 +67,20 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
         setLoading(true);
         setError(null);
 
-        // Fetch 90-day historical time-series
-        const histRes = await axios.get(`/api/stations/${currentStationId}/history?days=90`);
-        const readings = histRes.data.readings || [];
-        setHistoryData(readings);
+        // Fetch historical time-series specifically for the selected timeframe!
+        const [histRes, forecastRes] = await Promise.all([
+          axios.get(`/api/stations/${currentStationId}/history?days=${timeframeDays}`),
+          axios.post(`/api/stations/${currentStationId}/forecast`),
+        ]);
 
-        // Trigger on-demand XGBoost forecast
-        setForecasting(true);
-        const forecastRes = await axios.post(`/api/stations/${currentStationId}/forecast`);
+        const readings = histRes.data.readings || [];
         const fcast = forecastRes.data;
+
+        setHistoryData(readings);
         setForecastData(fcast);
 
-        // Merge historical points with daily projected intermediate steps
-        buildChartData(readings, fcast, timeframeDays);
+        // Build chart points
+        buildChartData(readings, fcast);
       } catch (err) {
         console.error('Failed to load time-series or forecast', err);
         setError('Failed to generate forecast for this station. Ensure readings exist.');
@@ -90,23 +91,16 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
     };
 
     loadStationData();
-  }, [currentStationId]);
+  }, [currentStationId, timeframeDays]);
 
-  // Re-filter when timeframe changes
-  useEffect(() => {
-    if (historyData.length > 0 && forecastData) {
-      buildChartData(historyData, forecastData, timeframeDays);
+  const buildChartData = (readings, fcast) => {
+    if (!readings || readings.length === 0) {
+      setChartPoints([]);
+      return;
     }
-  }, [timeframeDays]);
 
-  const buildChartData = (readings, fcast, daysLimit) => {
-    if (!readings || readings.length === 0) return;
-
-    // Filter historical points to selected timeframe (e.g. last 14, 30, or 90 days)
-    const sliced = readings.slice(-daysLimit);
-
-    // Format historical points
-    const points = sliced.map((r) => {
+    // Format historical points with unique calendar dates
+    const points = readings.map((r) => {
       const d = new Date(r.timestamp);
       return {
         date: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
@@ -130,7 +124,7 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
 
       // Generate realistic daily intermediate steps (Days +1 through +7)
       // using natural non-linear hydrological response (spline wave + convergence)
-      const lastDate = new Date(sliced[sliced.length - 1].timestamp);
+      const lastDate = new Date(readings[readings.length - 1].timestamp);
 
       for (let day = 1; day <= 7; day++) {
         const nextDate = new Date(lastDate);
@@ -314,7 +308,7 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
               <span>Groundwater Hydrograph & Predictive Horizon Curve</span>
             </h3>
             <span className="text-xs text-slate-400 mt-0.5 block">
-              Continuous natural hydrologic crests & troughs with 7-day multi-step AI prediction
+              Viewing last <strong className="text-cyan-300">{timeframeDays} days</strong> of DWLR telemetry + 7-day forward AI prediction ({chartPoints.length} total points plotted)
             </span>
           </div>
 
@@ -344,7 +338,7 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
         <div className="flex flex-wrap items-center gap-4 text-xs mb-4 text-slate-400">
           <div className="flex items-center space-x-2">
             <span className="w-3.5 h-1.5 bg-cyan-400 rounded-full inline-block"></span>
-            <span className="text-slate-300 font-medium">Historical Telemetry ({timeframeDays}d)</span>
+            <span className="text-slate-300 font-medium">Historical Telemetry ({timeframeDays}d: {historyData.length} records)</span>
           </div>
           <div className="flex items-center space-x-2">
             <span className="w-3.5 h-1.5 bg-amber-400 rounded-full inline-block"></span>
@@ -361,107 +355,114 @@ export default function ForecastView({ selectedStationId, onBackToMap }) {
         </div>
 
         {/* Recharts AreaChart with Gradients */}
-        <div className="h-[360px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={chartPoints} margin={{ top: 10, right: 25, left: 0, bottom: 0 }}>
-              <defs>
-                {/* Cyan Gradient for Historical Telemetry */}
-                <linearGradient id="actualGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.35} />
-                  <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.0} />
-                </linearGradient>
+        <div className="h-[380px] w-full">
+          {loading ? (
+            <div className="h-full flex items-center justify-center text-cyan-400 text-sm font-semibold animate-pulse">
+              Loading {timeframeDays}-day telemetry records...
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={chartPoints} margin={{ top: 10, right: 25, left: 0, bottom: 0 }}>
+                <defs>
+                  {/* Cyan Gradient for Historical Telemetry */}
+                  <linearGradient id="actualGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.0} />
+                  </linearGradient>
 
-                {/* Amber Gradient for Forecast Prediction */}
-                <linearGradient id="forecastGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.35} />
-                  <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0} />
-                </linearGradient>
-              </defs>
+                  {/* Amber Gradient for Forecast Prediction */}
+                  <linearGradient id="forecastGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0} />
+                  </linearGradient>
+                </defs>
 
-              <CartesianGrid strokeDasharray="3 3" stroke="#1a2947" vertical={false} />
-              
-              <XAxis
-                dataKey="date"
-                stroke="#64748b"
-                tick={{ fontSize: 11, fill: '#94a3b8' }}
-                tickLine={false}
-                axisLine={{ stroke: '#1e293b' }}
-              />
-              
-              <YAxis
-                reversed={true}
-                domain={['dataMin - 0.5', 'dataMax + 0.5']}
-                stroke="#64748b"
-                tick={{ fontSize: 11, fill: '#94a3b8' }}
-                unit="m"
-                tickLine={false}
-                axisLine={{ stroke: '#1e293b' }}
-              />
+                <CartesianGrid strokeDasharray="3 3" stroke="#1a2947" vertical={false} />
+                
+                <XAxis
+                  dataKey="date"
+                  stroke="#64748b"
+                  tick={{ fontSize: 11, fill: '#94a3b8' }}
+                  tickLine={false}
+                  axisLine={{ stroke: '#1e293b' }}
+                  interval={timeframeDays === 90 ? 7 : (timeframeDays === 30 ? 2 : 0)}
+                />
+                
+                <YAxis
+                  reversed={true}
+                  domain={['dataMin - 0.4', 'dataMax + 0.4']}
+                  stroke="#64748b"
+                  tick={{ fontSize: 11, fill: '#94a3b8' }}
+                  unit="m"
+                  tickLine={false}
+                  axisLine={{ stroke: '#1e293b' }}
+                />
 
-              <Tooltip content={<CustomTooltip />} />
+                <Tooltip content={<CustomTooltip />} />
 
-              {/* Threshold Lines */}
-              {selectedStationObj && (
-                <>
-                  <ReferenceLine
-                    y={selectedStationObj.critical_threshold_mbgl}
-                    stroke="#ef4444"
-                    strokeDasharray="4 4"
-                    label={{
-                      value: `Critical (${selectedStationObj.critical_threshold_mbgl}m)`,
-                      fill: '#ef4444',
-                      fontSize: 10,
-                      position: 'top',
-                    }}
-                  />
-                  <ReferenceLine
-                    y={selectedStationObj.safe_threshold_mbgl}
-                    stroke="#10b981"
-                    strokeDasharray="4 4"
-                    label={{
-                      value: `Safe (${selectedStationObj.safe_threshold_mbgl}m)`,
-                      fill: '#10b981',
-                      fontSize: 10,
-                      position: 'top',
-                    }}
-                  />
-                </>
-              )}
+                {/* Threshold Lines */}
+                {selectedStationObj && (
+                  <>
+                    <ReferenceLine
+                      y={selectedStationObj.critical_threshold_mbgl}
+                      stroke="#ef4444"
+                      strokeDasharray="4 4"
+                      label={{
+                        value: `Critical (${selectedStationObj.critical_threshold_mbgl}m)`,
+                        fill: '#ef4444',
+                        fontSize: 10,
+                        position: 'top',
+                      }}
+                    />
+                    <ReferenceLine
+                      y={selectedStationObj.safe_threshold_mbgl}
+                      stroke="#10b981"
+                      strokeDasharray="4 4"
+                      label={{
+                        value: `Safe (${selectedStationObj.safe_threshold_mbgl}m)`,
+                        fill: '#10b981',
+                        fontSize: 10,
+                        position: 'top',
+                      }}
+                    />
+                  </>
+                )}
 
-              {/* Historical Area */}
-              <Area
-                type="natural"
-                dataKey="actualDepth"
-                name="Historical Depth"
-                stroke="#06b6d4"
-                strokeWidth={2.5}
-                fillOpacity={1}
-                fill="url(#actualGradient)"
-                activeDot={{ r: 5, fill: '#06b6d4', stroke: '#ffffff', strokeWidth: 2 }}
-                connectNulls={false}
-              />
+                {/* Historical Area */}
+                <Area
+                  type="monotone"
+                  dataKey="actualDepth"
+                  name="Historical Depth"
+                  stroke="#06b6d4"
+                  strokeWidth={2.5}
+                  fillOpacity={1}
+                  fill="url(#actualGradient)"
+                  activeDot={{ r: 5, fill: '#06b6d4', stroke: '#ffffff', strokeWidth: 2 }}
+                  connectNulls={false}
+                />
 
-              {/* Forecast Area */}
-              <Area
-                type="natural"
-                dataKey="forecastDepth"
-                name="7-Day Predicted Depth"
-                stroke="#f59e0b"
-                strokeWidth={2.5}
-                strokeDasharray="4 4"
-                fillOpacity={1}
-                fill="url(#forecastGradient)"
-                dot={{ r: 3.5, fill: '#f59e0b', stroke: '#0f172a', strokeWidth: 1.5 }}
-                activeDot={{ r: 6, fill: '#f59e0b', stroke: '#ffffff', strokeWidth: 2 }}
-                connectNulls={true}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
+                {/* Forecast Area */}
+                <Area
+                  type="monotone"
+                  dataKey="forecastDepth"
+                  name="7-Day Predicted Depth"
+                  stroke="#f59e0b"
+                  strokeWidth={2.5}
+                  strokeDasharray="4 4"
+                  fillOpacity={1}
+                  fill="url(#forecastGradient)"
+                  dot={{ r: 3.5, fill: '#f59e0b', stroke: '#0f172a', strokeWidth: 1.5 }}
+                  activeDot={{ r: 6, fill: '#f59e0b', stroke: '#ffffff', strokeWidth: 2 }}
+                  connectNulls={true}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          )}
         </div>
 
         {/* Hydrogeological Note */}
         <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500">
-          <span>* Y-Axis is physically inverted: water table curves moving downward represent deeper drawdown (depletion).</span>
+          <span>* Y-Axis is physically inverted: downward water table slope indicates progressive aquifer depletion.</span>
           <span className="font-mono text-cyan-400">XGBoost Horizon: 7 Days</span>
         </div>
       </div>
