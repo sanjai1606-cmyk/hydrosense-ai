@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   MapContainer,
   TileLayer,
@@ -11,24 +11,19 @@ import L from 'leaflet';
 import axios from 'axios';
 import {
   MapPin,
-  Droplets,
-  ShieldAlert,
-  ShieldCheck,
-  AlertTriangle,
   Layers,
   Compass,
   ArrowRight,
   Search,
   Satellite,
-  Moon,
-  Mountain,
+  Map as MapIcon,
+  Globe,
   Radio,
   Maximize2,
-  Activity,
   Zap,
 } from 'lucide-react';
 
-// Custom Map Controller to smoothly Fly-To coordinates
+// Smoothly fly camera to selected station or reset to India overview
 function MapCameraController({ targetCoords, zoomLevel }) {
   const map = useMap();
   useEffect(() => {
@@ -39,71 +34,70 @@ function MapCameraController({ targetCoords, zoomLevel }) {
   return null;
 }
 
-// Custom High-Tech SVG Marker with Radar Beacon and Integrated Depth Badge
+// Light-theme marker with floating depth badge and pulsing status ring
 const createRealtimeMarker = (station, isSelected) => {
   const status = station.latest_status || 'Safe';
-  const depth = station.latest_water_level_mbgl || '--';
+  const depth = station.latest_water_level_mbgl ?? '--';
 
   const colorConfig = {
-    'Safe': { bg: '#10b981', ring: 'rgba(16, 185, 129, 0.45)', text: '#10b981' },
-    'Semi-Critical': { bg: '#f59e0b', ring: 'rgba(245, 158, 11, 0.45)', text: '#f59e0b' },
-    'Critical': { bg: '#ef4444', ring: 'rgba(239, 68, 68, 0.55)', text: '#ef4444' },
-    'Over-Exploited': { bg: '#a855f7', ring: 'rgba(168, 85, 247, 0.5)', text: '#a855f7' },
+    Safe: { bg: '#10b981', ring: 'rgba(16, 185, 129, 0.35)' },
+    'Semi-Critical': { bg: '#f59e0b', ring: 'rgba(245, 158, 11, 0.35)' },
+    Critical: { bg: '#e11d48', ring: 'rgba(225, 29, 72, 0.4)' },
+    'Over-Exploited': { bg: '#9333ea', ring: 'rgba(147, 51, 234, 0.4)' },
   };
 
-  const cfg = colorConfig[status] || colorConfig['Safe'];
+  const cfg = colorConfig[status] || colorConfig.Safe;
   const isCritical = status === 'Critical';
 
   return L.divIcon({
     className: 'custom-realtime-marker',
     html: `
       <div style="position: relative; display: flex; flex-direction: column; align-items: center; cursor: pointer;">
-        <!-- Pulsing Radar Sonar Beacon Ring -->
         <div style="
           position: absolute;
           top: 50%;
           left: 50%;
           transform: translate(-50%, -50%);
-          width: ${isSelected ? '48px' : '36px'};
-          height: ${isSelected ? '48px' : '36px'};
+          width: ${isSelected ? '46px' : '34px'};
+          height: ${isSelected ? '46px' : '34px'};
           border-radius: 50%;
           background: ${cfg.ring};
           animation: ${isCritical ? 'ping 1.2s cubic-bezier(0, 0, 0.2, 1) infinite' : 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite'};
           pointer-events: none;
         "></div>
 
-        <!-- Floating Live Depth Badge -->
+        <!-- Floating Light Depth Badge -->
         <div style="
-          background: #0b1325;
-          border: 1.5px solid ${cfg.bg};
-          color: ${cfg.bg};
+          background: #ffffff;
+          border: 2px solid ${cfg.bg};
+          color: #0f172a;
           font-family: 'JetBrains Mono', monospace;
-          font-weight: 800;
+          font-weight: 700;
           font-size: 10px;
-          padding: 1.5px 5px;
-          border-radius: 6px;
-          box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+          padding: 1.5px 6px;
+          border-radius: 7px;
+          box-shadow: 0 4px 10px rgba(15, 23, 42, 0.16);
           white-space: nowrap;
-          margin-bottom: 2px;
-          letter-spacing: -0.3px;
+          margin-bottom: 3px;
+          letter-spacing: -0.2px;
         ">
           ${depth}m
         </div>
 
-        <!-- Core Telemetry Pin Head -->
+        <!-- Pin Head -->
         <div style="
-          width: ${isSelected ? '22px' : '18px'};
-          height: ${isSelected ? '22px' : '18px'};
+          width: ${isSelected ? '20px' : '16px'};
+          height: ${isSelected ? '20px' : '16px'};
           border-radius: 50%;
           background: ${cfg.bg};
-          border: 3px solid ${isSelected ? '#ffffff' : '#070b16'};
-          box-shadow: 0 0 16px ${cfg.bg};
+          border: 2.5px solid #ffffff;
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.3);
           display: flex;
           align-items: center;
           justify-content: center;
           transition: all 0.2s ease;
         ">
-          <div style="width: 5px; height: 5px; border-radius: 50%; background: #ffffff;"></div>
+          <div style="width: 4px; height: 4px; border-radius: 50%; background: #ffffff;"></div>
         </div>
       </div>
     `,
@@ -118,7 +112,7 @@ export default function MapView({ onSelectStation }) {
   const [loading, setLoading] = useState(true);
   const [selectedStation, setSelectedStation] = useState(null);
   const [statusFilter, setStatusFilter] = useState('ALL');
-  const [basemapMode, setBasemapMode] = useState('satellite'); // 'satellite', 'dark', 'topo'
+  const [basemapMode, setBasemapMode] = useState('light'); // 'light', 'osm', 'satellite'
   const [showStressZones, setShowStressZones] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [cameraTarget, setCameraTarget] = useState(null);
@@ -143,7 +137,6 @@ export default function MapView({ onSelectStation }) {
     fetchStations();
   }, []);
 
-  // Filter stations by status AND search query
   const filteredStations = stations.filter((st) => {
     const matchesStatus = statusFilter === 'ALL' || st.latest_status === statusFilter;
     const query = searchQuery.toLowerCase();
@@ -166,129 +159,137 @@ export default function MapView({ onSelectStation }) {
     setCameraTarget([...indiaCenter]);
   };
 
+  const getStatusBadgeClasses = (status) => {
+    if (status === 'Critical') {
+      return 'bg-rose-50 text-rose-700 border border-rose-200';
+    }
+    if (status === 'Semi-Critical') {
+      return 'bg-amber-50 text-amber-700 border border-amber-200';
+    }
+    return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+  };
+
   return (
     <div className="space-y-6">
-      {/* Top Header & Search HUD */}
-      <div className="bg-[#0c1427]/80 backdrop-blur-md p-5 rounded-2xl border border-slate-800/80 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      {/* Top Header & Search Controls */}
+      <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-2">
-            <Compass className="h-5 w-5 text-cyan-400" />
-            <h2 className="text-xl font-bold text-white tracking-tight">
-              Real-Time DWLR Geospatial Observation Grid
+          <div className="flex flex-wrap items-center gap-2">
+            <Compass className="h-5 w-5 text-sky-600" />
+            <h2 className="text-xl font-bold text-slate-900 tracking-tight">
+              Groundwater Station Map
             </h2>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 flex items-center space-x-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-ping"></span>
-              <span>LIVE GIS</span>
+            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center space-x-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span>Live Network</span>
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
-            Satellite & hydrogeological monitoring across 12 regional borewells with automated telemetry ingestion
+          <p className="text-xs text-slate-500 mt-1">
+            Explore station locations, water depth readings, and regional stress zones
           </p>
         </div>
 
-        {/* Search & Quick Controls */}
+        {/* Search & Filter */}
         <div className="flex flex-wrap items-center gap-3">
-          {/* Search Box */}
           <div className="relative">
             <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Search well, district, state..."
+              placeholder="Search station, district, state..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-[#111e38] border border-slate-700/80 text-slate-200 text-xs rounded-xl pl-9 pr-3 py-2 w-56 focus:outline-none focus:border-cyan-500 placeholder-slate-500 shadow-inner"
+              className="bg-slate-50 border border-slate-200 text-slate-900 text-xs rounded-xl pl-9 pr-3 py-2 w-full sm:w-56 focus:outline-none focus:border-sky-500 focus:bg-white placeholder-slate-400"
             />
           </div>
 
-          {/* Status Filter Buttons */}
-          <div className="flex items-center space-x-1 bg-[#111e38] p-1 rounded-xl border border-slate-700/80">
+          <div className="flex items-center space-x-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
             {['ALL', 'Safe', 'Semi-Critical', 'Critical'].map((st) => (
               <button
                 key={st}
                 onClick={() => setStatusFilter(st)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                   statusFilter === st
-                    ? 'bg-cyan-500 text-slate-950 font-bold shadow-md shadow-cyan-500/20'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                    ? 'bg-sky-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
                 }`}
               >
-                {st}
+                {st === 'ALL' ? 'All' : st}
               </button>
             ))}
           </div>
         </div>
       </div>
 
-      {/* Main Grid: Map (Left 70%) & Selected Station Card (Right 30%) */}
+      {/* Main Grid: Map (Left 2/3) & Station Detail Card (Right 1/3) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Leaflet Map Container */}
-        <div className="lg:col-span-2 h-[580px] rounded-2xl overflow-hidden border border-slate-800/80 shadow-2xl relative">
+        <div className="lg:col-span-2 h-[500px] sm:h-[580px] rounded-2xl overflow-hidden border border-slate-200 shadow-sm relative bg-slate-100">
           {loading && (
-            <div className="absolute inset-0 bg-[#070b16]/80 z-30 flex items-center justify-center backdrop-blur-sm">
-              <span className="text-cyan-400 text-sm font-semibold animate-pulse">
-                Establishing GIS Telemetry Uplink...
+            <div className="absolute inset-0 bg-white/80 z-30 flex items-center justify-center backdrop-blur-sm">
+              <span className="text-sky-600 text-sm font-semibold animate-pulse">
+                Loading station map...
               </span>
             </div>
           )}
 
-          {/* Top-Right Floating Map Layer & Basemap Switcher */}
-          <div className="absolute top-4 right-4 z-[400] bg-[#0c1427]/90 backdrop-blur-md border border-slate-700/80 rounded-xl p-1.5 flex items-center space-x-1 shadow-2xl">
+          {/* Top-Right Basemap Switcher */}
+          <div className="absolute top-3 right-3 z-[400] bg-white/95 backdrop-blur border border-slate-200 rounded-xl p-1 flex items-center space-x-1 shadow-md">
+            <button
+              onClick={() => setBasemapMode('light')}
+              title="Clean Light Map"
+              className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                basemapMode === 'light'
+                  ? 'bg-sky-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <MapIcon className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Light</span>
+            </button>
+
+            <button
+              onClick={() => setBasemapMode('osm')}
+              title="OpenStreetMap"
+              className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                basemapMode === 'osm'
+                  ? 'bg-sky-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <Globe className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Street</span>
+            </button>
+
             <button
               onClick={() => setBasemapMode('satellite')}
               title="Satellite Imagery"
               className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 basemapMode === 'satellite'
-                  ? 'bg-cyan-500 text-slate-950 font-bold shadow'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                  ? 'bg-sky-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
               <Satellite className="h-3.5 w-3.5" />
-              <span>Satellite</span>
-            </button>
-
-            <button
-              onClick={() => setBasemapMode('dark')}
-              title="Dark High-Contrast Canvas"
-              className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                basemapMode === 'dark'
-                  ? 'bg-cyan-500 text-slate-950 font-bold shadow'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-800'
-              }`}
-            >
-              <Moon className="h-3.5 w-3.5" />
-              <span>Dark Canvas</span>
-            </button>
-
-            <button
-              onClick={() => setBasemapMode('topo')}
-              title="Topographic Terrain"
-              className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                basemapMode === 'topo'
-                  ? 'bg-cyan-500 text-slate-950 font-bold shadow'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-800'
-              }`}
-            >
-              <Mountain className="h-3.5 w-3.5" />
-              <span>Topo</span>
+              <span className="hidden sm:inline">Satellite</span>
             </button>
           </div>
 
-          {/* Top-Left Floating Controls: Reset India & Stress Zones Toggle */}
-          <div className="absolute top-4 left-4 z-[400] flex flex-col space-y-2">
+          {/* Top-Left Controls: Reset View & Stress Zones Toggle */}
+          <div className="absolute top-3 left-12 z-[400] flex flex-col space-y-2">
             <button
               onClick={handleResetView}
-              className="bg-[#0c1427]/90 backdrop-blur-md border border-slate-700/80 hover:border-cyan-500 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold shadow-xl flex items-center space-x-1.5 transition cursor-pointer hover:bg-slate-800"
+              className="bg-white/95 backdrop-blur border border-slate-200 hover:border-sky-400 text-slate-800 px-3 py-1.5 rounded-xl text-xs font-semibold shadow-md flex items-center space-x-1.5 transition cursor-pointer hover:bg-slate-50"
             >
-              <Maximize2 className="h-3.5 w-3.5 text-cyan-400" />
+              <Maximize2 className="h-3.5 w-3.5 text-sky-600" />
               <span>All India View</span>
             </button>
 
             <button
               onClick={() => setShowStressZones(!showStressZones)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border shadow-xl flex items-center space-x-1.5 transition cursor-pointer backdrop-blur-md ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border shadow-md flex items-center space-x-1.5 transition cursor-pointer backdrop-blur ${
                 showStressZones
-                  ? 'bg-cyan-950/80 border-cyan-500/80 text-cyan-300'
-                  : 'bg-[#0c1427]/90 border-slate-700/80 text-slate-400 hover:text-white'
+                  ? 'bg-sky-50/95 border-sky-300 text-sky-700'
+                  : 'bg-white/95 border-slate-200 text-slate-600 hover:text-slate-900'
               }`}
             >
               <Radio className="h-3.5 w-3.5" />
@@ -302,50 +303,54 @@ export default function MapView({ onSelectStation }) {
             zoom={5}
             scrollWheelZoom={true}
             className="h-full w-full"
-            style={{ background: '#070b16' }}
+            style={{ background: '#f1f5f9' }}
           >
-            {/* Camera Controller for Smooth Fly-To */}
             <MapCameraController targetCoords={cameraTarget} zoomLevel={cameraTarget ? 8 : 5} />
 
-            {/* Dynamic Basemap Layer Switching */}
+            {basemapMode === 'light' && (
+              <>
+                <TileLayer
+                  attribution="Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ"
+                  url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+                  maxZoom={16}
+                />
+                <TileLayer
+                  attribution="Reference &copy; Esri"
+                  url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
+                  maxZoom={16}
+                />
+              </>
+            )}
+
+            {basemapMode === 'osm' && (
+              <TileLayer
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                maxZoom={18}
+              />
+            )}
+
             {basemapMode === 'satellite' && (
               <>
                 <TileLayer
-                  attribution='Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
+                  attribution="Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community"
                   url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
                   maxZoom={17}
                 />
-                {/* Overlay Boundaries and City Labels */}
                 <TileLayer
-                  attribution='Reference &copy; Esri'
+                  attribution="Reference &copy; Esri"
                   url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
                   maxZoom={17}
                 />
               </>
             )}
 
-            {basemapMode === 'dark' && (
-              <TileLayer
-                attribution='Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
-                url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
-                maxZoom={16}
-              />
-            )}
-
-            {basemapMode === 'topo' && (
-              <TileLayer
-                attribution='Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ, TomTom, Intermap, iPC, USGS, FAO, NPS, NRCAN, GeoBase, Kadaster NL, Ordnance Survey, Esri Japan, METI, Esri China (Hong Kong), and the GIS User Community'
-                url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}"
-                maxZoom={16}
-              />
-            )}
-
-            {/* Aquifer Drawdown Stress Influence Rings */}
+            {/* Stress Zone Circles */}
             {showStressZones &&
               filteredStations.map((station) => {
                 const isCrit = station.latest_status === 'Critical';
                 const isSemi = station.latest_status === 'Semi-Critical';
-                const strokeColor = isCrit ? '#ef4444' : isSemi ? '#f59e0b' : '#10b981';
+                const strokeColor = isCrit ? '#e11d48' : isSemi ? '#f59e0b' : '#10b981';
 
                 return (
                   <Circle
@@ -355,7 +360,7 @@ export default function MapView({ onSelectStation }) {
                     pathOptions={{
                       color: strokeColor,
                       fillColor: strokeColor,
-                      fillOpacity: isCrit ? 0.2 : 0.1,
+                      fillOpacity: isCrit ? 0.16 : 0.08,
                       weight: 1.5,
                       dashArray: '4 4',
                     }}
@@ -363,7 +368,7 @@ export default function MapView({ onSelectStation }) {
                 );
               })}
 
-            {/* Real-time Telemetry Markers */}
+            {/* Station Markers */}
             {filteredStations.map((station) => {
               const isSelected = selectedStation?.id === station.id;
 
@@ -377,40 +382,40 @@ export default function MapView({ onSelectStation }) {
                   }}
                 >
                   <Popup className="custom-leaflet-popup">
-                    <div className="p-1 text-slate-900 font-sans min-w-[190px]">
-                      <div className="flex items-center justify-between border-b pb-1 mb-1.5">
-                        <span className="font-mono text-[10px] font-bold text-cyan-800 bg-cyan-100 px-1.5 py-0.5 rounded">
+                    <div className="p-1 text-slate-900 font-sans min-w-[195px]">
+                      <div className="flex items-center justify-between border-b border-slate-200 pb-1.5 mb-2">
+                        <span className="font-mono text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded">
                           {station.id}
                         </span>
                         <span
-                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                            station.latest_status === 'Critical'
-                              ? 'bg-red-100 text-red-700'
-                              : station.latest_status === 'Semi-Critical'
-                              ? 'bg-amber-100 text-amber-700'
-                              : 'bg-emerald-100 text-emerald-700'
-                          }`}
+                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${getStatusBadgeClasses(
+                            station.latest_status
+                          )}`}
                         >
                           {station.latest_status || 'Safe'}
                         </span>
                       </div>
 
                       <h4 className="font-bold text-xs text-slate-900">{station.name}</h4>
-                      <p className="text-[11px] text-slate-600">{station.district}, {station.state}</p>
+                      <p className="text-[11px] text-slate-500">
+                        {station.district}, {station.state}
+                      </p>
 
-                      <div className="mt-2 p-1.5 bg-slate-100 rounded flex justify-between items-center text-xs">
-                        <span className="text-slate-600">Current Depth:</span>
-                        <span className="font-mono font-bold text-cyan-800">
-                          {station.latest_water_level_mbgl || '--'} mbgl
+                      <div className="mt-2 p-2 bg-slate-50 border border-slate-200 rounded-lg flex justify-between items-center text-xs">
+                        <span className="text-slate-600">Water Depth</span>
+                        <span className="font-mono font-bold text-sky-700">
+                          {station.latest_water_level_mbgl ?? '--'} mbgl
                         </span>
                       </div>
 
-                      <button
-                        onClick={() => handleSelectStation(station)}
-                        className="w-full mt-2 bg-slate-900 hover:bg-slate-800 text-white font-bold py-1 px-2 rounded text-[11px] transition"
-                      >
-                        Inspect Telemetry Details →
-                      </button>
+                      {onSelectStation && (
+                        <button
+                          onClick={() => onSelectStation(station)}
+                          className="w-full mt-2 bg-sky-600 hover:bg-sky-700 text-white font-semibold py-1.5 px-2 rounded-lg text-[11px] transition cursor-pointer"
+                        >
+                          View 7-Day AI Forecast &rarr;
+                        </button>
+                      )}
                     </div>
                   </Popup>
                 </Marker>
@@ -418,71 +423,70 @@ export default function MapView({ onSelectStation }) {
             })}
           </MapContainer>
 
-          {/* Floating Map Legend (Bottom-Left) */}
-          <div className="absolute bottom-4 left-4 z-[400] bg-[#0c1427]/90 backdrop-blur-md border border-slate-700/80 rounded-xl p-3 text-xs shadow-2xl space-y-1.5">
-            <div className="font-bold text-slate-300 mb-1 flex items-center space-x-1.5">
-              <Layers className="h-3.5 w-3.5 text-cyan-400" />
-              <span>Real-Time Aquifer Status</span>
+          {/* Floating Map Legend */}
+          <div className="absolute bottom-3 left-3 z-[400] bg-white/95 backdrop-blur border border-slate-200 rounded-xl p-3 text-xs shadow-md space-y-1.5">
+            <div className="font-bold text-slate-800 mb-1 flex items-center space-x-1.5">
+              <Layers className="h-3.5 w-3.5 text-sky-600" />
+              <span>Aquifer Health</span>
             </div>
             <div className="flex items-center space-x-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 shadow-glow-emerald"></span>
-              <span className="text-slate-300 text-[11px]">Safe (&lt; Threshold)</span>
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+              <span className="text-slate-600 text-[11px]">Safe (Within normal depth)</span>
             </div>
             <div className="flex items-center space-x-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-amber-500 shadow-glow-amber"></span>
-              <span className="text-slate-300 text-[11px]">Semi-Critical (Moderate Drawdown)</span>
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-500"></span>
+              <span className="text-slate-600 text-[11px]">Semi-Critical (Monitor closely)</span>
             </div>
             <div className="flex items-center space-x-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-rose-500 animate-pulse"></span>
-              <span className="text-slate-300 text-[11px]">Critical (Severe Depletion Risk)</span>
+              <span className="h-2.5 w-2.5 rounded-full bg-rose-600"></span>
+              <span className="text-slate-600 text-[11px]">Critical (High depletion risk)</span>
             </div>
           </div>
         </div>
 
-        {/* Selected Station Detail Sidebar (Right 30%) */}
-        <div className="bg-[#0c1427]/80 backdrop-blur-md border border-slate-800/80 rounded-2xl p-6 flex flex-col justify-between shadow-xl">
+        {/* Right-Hand Station Detail Card */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between shadow-sm">
           {selectedStation ? (
             <div className="space-y-5">
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-mono text-cyan-400 bg-cyan-500/10 border border-cyan-500/25 px-2.5 py-1 rounded-lg">
+                  <span className="text-xs font-mono font-semibold text-sky-700 bg-sky-50 border border-sky-200 px-2.5 py-1 rounded-lg">
                     {selectedStation.id}
                   </span>
                   <span
-                    className={`text-xs px-3 py-1 rounded-full font-bold ${
-                      selectedStation.latest_status === 'Critical'
-                        ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
-                        : selectedStation.latest_status === 'Semi-Critical'
-                        ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                        : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                    }`}
+                    className={`text-xs px-3 py-1 rounded-full font-semibold ${getStatusBadgeClasses(
+                      selectedStation.latest_status
+                    )}`}
                   >
                     {selectedStation.latest_status || 'Safe'}
                   </span>
                 </div>
-                <h3 className="text-lg font-bold text-white tracking-tight">{selectedStation.name}</h3>
-                <p className="text-xs text-slate-400">{selectedStation.district}, {selectedStation.state}</p>
+                <h3 className="text-lg font-bold text-slate-900 tracking-tight">
+                  {selectedStation.name}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {selectedStation.district}, {selectedStation.state}
+                </p>
               </div>
 
-              {/* Water Depth Card with Visual Aquifer Gauge */}
-              <div className="bg-[#111e38]/70 border border-slate-700/60 rounded-xl p-4 space-y-3">
+              {/* Water Depth Card with Gauge */}
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
                 <div className="flex items-baseline justify-between">
-                  <span className="text-xs text-slate-400 font-semibold">Water Table Depth</span>
-                  <div className="text-3xl font-extrabold text-white font-mono">
-                    {selectedStation.latest_water_level_mbgl || '--'}{' '}
-                    <span className="text-sm font-normal text-slate-400 font-sans">mbgl</span>
+                  <span className="text-xs text-slate-600 font-semibold">Water Depth</span>
+                  <div className="text-3xl font-bold text-slate-900 font-mono">
+                    {selectedStation.latest_water_level_mbgl ?? '--'}{' '}
+                    <span className="text-sm font-normal text-slate-500 font-sans">mbgl</span>
                   </div>
                 </div>
 
-                {/* Dynamic Visual Gauge Bar */}
                 <div>
-                  <div className="w-full bg-slate-700/60 h-2.5 rounded-full overflow-hidden flex">
+                  <div className="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden flex">
                     <div
-                      className={`h-full transition-all duration-500 ${
+                      className={`h-full transition-all duration-500 rounded-full ${
                         selectedStation.latest_status === 'Critical'
-                          ? 'bg-gradient-to-r from-amber-500 to-rose-500'
+                          ? 'bg-rose-500'
                           : selectedStation.latest_status === 'Semi-Critical'
-                          ? 'bg-gradient-to-r from-emerald-500 to-amber-500'
+                          ? 'bg-amber-500'
                           : 'bg-emerald-500'
                       }`}
                       style={{
@@ -498,52 +502,58 @@ export default function MapView({ onSelectStation }) {
                       }}
                     ></div>
                   </div>
-                  <div className="flex justify-between text-[10px] text-slate-400 mt-1.5 font-mono">
-                    <span className="text-emerald-400">Safe: {selectedStation.safe_threshold_mbgl}m</span>
-                    <span className="text-rose-400">Critical: {selectedStation.critical_threshold_mbgl}m</span>
+                  <div className="flex justify-between text-[11px] text-slate-500 mt-1.5 font-mono">
+                    <span className="text-emerald-700 font-medium">
+                      Safe: {selectedStation.safe_threshold_mbgl}m
+                    </span>
+                    <span className="text-rose-700 font-medium">
+                      Critical: {selectedStation.critical_threshold_mbgl}m
+                    </span>
                   </div>
                 </div>
               </div>
 
-              {/* Hydrogeological Specs & Live Telemetry Telemetry Info */}
+              {/* Station Details */}
               <div className="space-y-2 text-xs">
-                <div className="flex justify-between py-1.5 border-b border-slate-800/60">
-                  <span className="text-slate-400">Aquifer Formation</span>
-                  <span className="text-slate-200 font-medium">{selectedStation.aquifer_type}</span>
+                <div className="flex justify-between py-2 border-b border-slate-100">
+                  <span className="text-slate-500">Aquifer Type</span>
+                  <span className="text-slate-900 font-semibold">{selectedStation.aquifer_type}</span>
                 </div>
-                <div className="flex justify-between py-1.5 border-b border-slate-800/60">
-                  <span className="text-slate-400">Total Well Depth</span>
-                  <span className="text-slate-200 font-medium font-mono">{selectedStation.total_depth_m} meters</span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-slate-800/60">
-                  <span className="text-slate-400">Telemetry Gateway</span>
-                  <span className="text-emerald-400 font-semibold flex items-center space-x-1 font-mono">
-                    <Zap className="h-3 w-3" />
-                    <span>Active (12.58V)</span>
+                <div className="flex justify-between py-2 border-b border-slate-100">
+                  <span className="text-slate-500">Total Well Depth</span>
+                  <span className="text-slate-900 font-semibold font-mono">
+                    {selectedStation.total_depth_m} m
                   </span>
                 </div>
-                <div className="flex justify-between py-1.5 border-b border-slate-800/60">
-                  <span className="text-slate-400">GPS Coordinates</span>
-                  <span className="text-slate-200 font-mono font-medium">
-                    {selectedStation.latitude}°N, {selectedStation.longitude}°E
+                <div className="flex justify-between py-2 border-b border-slate-100">
+                  <span className="text-slate-500">Station Status</span>
+                  <span className="text-emerald-700 font-semibold flex items-center space-x-1">
+                    <Zap className="h-3.5 w-3.5" />
+                    <span>Online (Normal)</span>
+                  </span>
+                </div>
+                <div className="flex justify-between py-2 border-b border-slate-100">
+                  <span className="text-slate-500">Coordinates</span>
+                  <span className="text-slate-900 font-mono font-medium">
+                    {selectedStation.latitude}&deg;N, {selectedStation.longitude}&deg;E
                   </span>
                 </div>
               </div>
 
               {/* Action Buttons */}
-              <div className="space-y-2 pt-2">
+              <div className="space-y-2.5 pt-2">
                 <button
                   onClick={() => handleSelectStation(selectedStation)}
-                  className="w-full flex items-center justify-center space-x-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold py-2.5 rounded-xl text-xs transition border border-slate-700 cursor-pointer"
+                  className="w-full flex items-center justify-center space-x-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2.5 rounded-xl text-xs transition border border-slate-200 cursor-pointer"
                 >
-                  <MapPin className="h-3.5 w-3.5 text-cyan-400" />
+                  <MapPin className="h-3.5 w-3.5 text-sky-600" />
                   <span>Center Map on Station</span>
                 </button>
 
                 {onSelectStation && (
                   <button
                     onClick={() => onSelectStation(selectedStation)}
-                    className="w-full flex items-center justify-center space-x-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold py-3 rounded-xl shadow-lg shadow-cyan-500/25 transition cursor-pointer text-xs"
+                    className="w-full flex items-center justify-center space-x-2 bg-sky-600 hover:bg-sky-700 text-white font-semibold py-3 rounded-xl shadow-sm transition cursor-pointer text-xs"
                   >
                     <span>View 7-Day AI Forecast</span>
                     <ArrowRight className="h-4 w-4" />
@@ -553,7 +563,7 @@ export default function MapView({ onSelectStation }) {
             </div>
           ) : (
             <div className="text-center py-24 text-slate-500 text-xs">
-              Select any station on the map to inspect telemetry details.
+              Select any station on the map to view its water depth and details.
             </div>
           )}
         </div>

@@ -123,41 +123,49 @@ def generate_station_forecast(
     drawdown_rate_7d = round(current_depth - lag_7, 3)
 
     now = datetime.now(timezone.utc)
-    month = now.month
-    day_of_year = now.timetuple().tm_yday
-    is_monsoon = 1 if month in [6, 7, 8, 9, 10] else 0
 
-    # Run ML Forecaster
+    # Run Iterative Multi-Step ML Forecaster
     engine = get_ml_engine()
-    raw_forecast = engine.forecast_future_level(
-        water_level_mbgl=current_depth,
-        roll_mean_7=roll_mean_7,
-        roll_mean_30=roll_mean_30,
-        roll_std_7=roll_std_7,
-        lag_1=lag_1,
-        lag_7=lag_7,
-        lag_14=lag_14,
-        drawdown_rate_1d=drawdown_rate_1d,
-        drawdown_rate_7d=drawdown_rate_7d,
-        rain_sum_7=rain_sum_7,
-        month=month,
-        day_of_year=day_of_year,
-        is_monsoon=is_monsoon,
+    multi_forecast = engine.forecast_multi_step(
+        depths_history=depths,
+        rains_history=rains,
+        horizon_days=horizon_days,
+        start_date=now,
     )
 
-    base_7d_change = raw_forecast["projected_change_meters"]
-    daily_trend_rate = base_7d_change / 7.0
+    predicted_depth = multi_forecast["predicted_water_level_mbgl"]
+    projected_change = multi_forecast["projected_change_meters"]
+    projected_trend = multi_forecast["projected_trend"]
+    conf_score = multi_forecast["confidence_score"]
 
-    if horizon_days == 7:
-        predicted_depth = raw_forecast["predicted_water_level_mbgl"]
-        projected_change = raw_forecast["projected_change_meters"]
-        conf_score = raw_forecast.get("confidence_score", 96.9)
-    else:
-        # Non-linear multi-step autoregressive extension with boundary stabilization
-        decay_factor = max(0.75, 1.0 - (0.008 * (horizon_days - 7)))
-        projected_change = round(daily_trend_rate * horizon_days * decay_factor, 2)
-        predicted_depth = round(current_depth + projected_change, 2)
-        conf_score = round(max(75.0, 96.9 - ((horizon_days - 7) * 0.7)), 1)
+    how_it_works = [
+        {
+            "step": 1,
+            "title": "Telemetry Window & Baseline",
+            "detail": (
+                f"Analyzed {len(depths)} chronological readings for {station.name}, "
+                f"anchoring at {current_depth:.2f} mbgl (7-day mean {roll_mean_7:.2f} mbgl, "
+                f"30-day mean {roll_mean_30:.2f} mbgl)."
+            ),
+        },
+        {
+            "step": 2,
+            "title": "Rainfall & Drawdown Momentum",
+            "detail": (
+                f"Captured 7-day cumulative rainfall of {rain_sum_7:.1f} mm alongside a "
+                f"7-day drawdown rate of {drawdown_rate_7d:+.2f} m ({drawdown_rate_1d:+.2f} m/day)."
+            ),
+        },
+        {
+            "step": 3,
+            "title": "Iterative XGBoost Multi-Step Projection",
+            "detail": (
+                f"Rolled 7-day XGBoost predictions forward across {horizon_days} days with "
+                f"widening 95% confidence bounds, projecting {predicted_depth:.2f} mbgl "
+                f"({projected_change:+.2f} m, {projected_trend})."
+            ),
+        },
+    ]
 
     return {
         "station_id": station.id,
@@ -169,8 +177,9 @@ def generate_station_forecast(
         "forecast": {
             "predicted_water_level_mbgl": predicted_depth,
             "projected_change_meters": projected_change,
+            "projected_trend": projected_trend,
             "confidence_score": conf_score,
-            "model_version": f"XGBoost-Regression-{horizon_days}d",
+            "model_version": f"XGBoost-MultiStep-{horizon_days}d",
         },
         "features_used": {
             "roll_mean_7": round(roll_mean_7, 2),
@@ -178,4 +187,7 @@ def generate_station_forecast(
             "drawdown_rate_1d": drawdown_rate_1d,
             "rain_sum_7": round(rain_sum_7, 2),
         },
+        "daily_forecast": multi_forecast["daily_forecast"],
+        "factor_attributions": multi_forecast["factor_attributions"],
+        "how_it_works": how_it_works,
     }

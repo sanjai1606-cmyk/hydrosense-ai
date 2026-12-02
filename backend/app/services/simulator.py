@@ -267,6 +267,78 @@ def run_hydrogeological_simulation(req: SimulationRequest, db_session) -> Simula
             "Calibrate specific yield coefficients against seasonal pumping tests.",
         ]
 
+    how_it_works_steps = [
+        {
+            "step": "1",
+            "title": "Climatic Water Loss (ET)",
+            "detail": (
+                f"At {req.temperature_c:.1f}°C and {req.relative_humidity_pct:.0f}% relative humidity, "
+                f"potential evapotranspiration is {et_mm_day:.2f} mm/day, causing {et_mm_day * 0.25:.2f} mm/day "
+                f"of vadose-zone moisture loss."
+            ),
+        },
+        {
+            "step": "2",
+            "title": "Natural + Managed Recharge",
+            "detail": (
+                f"Rainfall of {req.precipitation_mm:.1f} mm/day (infiltration factor α={infil_factor:.3f}) "
+                f"after ET loss yields {natural_recharge_mm:.2f} mm/day natural recharge, plus "
+                f"{req.artificial_recharge_mm_day:.2f} mm/day MAR = {total_recharge_mm:.2f} mm/day total recharge."
+            ),
+        },
+        {
+            "step": "3",
+            "title": "Aquifer Storage Response (Specific Yield)",
+            "detail": (
+                f"Pumping of {req.pumping_draft_m3_day:.0f} m³/day ({daily_draft_mm:.2f} mm/day) against recharge "
+                f"gives a net balance of {net_balance_mm:+.2f} mm/day. Divided by Specific Yield Sy={sy:.3f}, "
+                f"the water table shifts {daily_displacement_m:+.3f} m/day ({net_drawdown:+.2f} m over {req.simulation_horizon_days} days)."
+            ),
+        },
+        {
+            "step": "4",
+            "title": "AI Risk Classification",
+            "detail": (
+                f"Feeding the projected depth ({projected_depth:.2f} mbgl) and simulated drawdown metrics into "
+                f"the Random Forest classifier yields '{simulated_status}' status "
+                f"({status_probs.get(simulated_status, 0.0):.1f}% confidence)."
+            ),
+        },
+    ]
+
+    metric_effects = [
+        {
+            "metric": "Precipitation",
+            "current_value": f"{req.precipitation_mm:.1f} mm/day",
+            "affects": "Natural Recharge",
+            "impact_summary": f"Produces {natural_recharge_mm:.2f} mm/day effective infiltration at α={infil_factor:.3f}.",
+        },
+        {
+            "metric": "Temperature & Humidity",
+            "current_value": f"{req.temperature_c:.1f}°C / {req.relative_humidity_pct:.0f}% RH",
+            "affects": "Evapotranspiration (ET)",
+            "impact_summary": f"Drives {et_mm_day:.2f} mm/day PET ({et_mm_day * 0.25:.2f} mm/day moisture deficit).",
+        },
+        {
+            "metric": "Pumping Extraction",
+            "current_value": f"{req.pumping_draft_m3_day:.0f} m³/day",
+            "affects": "Daily Groundwater Draft",
+            "impact_summary": f"Extracts {daily_draft_mm:.2f} mm/day across the 10-ha wellfield zone.",
+        },
+        {
+            "metric": "Managed Recharge (MAR)",
+            "current_value": f"{req.artificial_recharge_mm_day:.1f} mm/day",
+            "affects": "Net Water Balance",
+            "impact_summary": f"Combines with natural recharge and draft for {net_balance_mm:+.2f} mm/day net balance.",
+        },
+        {
+            "metric": "Specific Yield (Sy)",
+            "current_value": f"Sy = {sy:.3f} ({req.aquifer_type})",
+            "affects": "Water Table Displacement",
+            "impact_summary": f"Translates net balance into {daily_displacement_m:+.3f} m/day ({net_drawdown:+.2f} m total).",
+        },
+    ]
+
     return SimulationResponse(
         station_id=station.id,
         station_name=station.name,
@@ -285,4 +357,6 @@ def run_hydrogeological_simulation(req: SimulationRequest, db_session) -> Simula
         key_predictors=key_predictors,
         scientific_summary=sci_summary,
         policy_recommendations=recommendations,
+        how_it_works_steps=how_it_works_steps,
+        metric_effects=metric_effects,
     )

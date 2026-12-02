@@ -5,12 +5,12 @@ import {
   Lock,
   Mail,
   User,
-  Shield,
-  ShieldCheck,
   Zap,
   ArrowRight,
   KeyRound,
   AlertCircle,
+  Shield,
+  Wrench,
 } from 'lucide-react';
 
 export default function LoginModal({ isOpen, onClose, onLoginSuccess }) {
@@ -48,7 +48,7 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess }) {
         onClose();
       }
     } catch (err) {
-      const msg = err.response?.data?.detail || 'Authentication failed. Please check credentials.';
+      const msg = err.response?.data?.detail || 'Sign in failed. Please check your email and password.';
       setError(msg);
     } finally {
       setLoading(false);
@@ -67,63 +67,69 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess }) {
       onLoginSuccess(res.data.user, res.data.access_token);
       onClose();
     } catch (err) {
-      setError('Demo login failed.');
+      setError('Demo sign in failed. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
-      <div className="bg-[#0c1427]/95 border border-slate-700/80 rounded-2xl shadow-2xl max-w-md w-full p-6 relative overflow-hidden backdrop-blur-2xl">
-        {/* Subtle Decorative Gradient Aura */}
-        <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-500/10 rounded-full blur-2xl pointer-events-none"></div>
-
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-md w-full p-6 relative">
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition cursor-pointer"
+          aria-label="Close modal"
+          className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer"
         >
           <X className="h-5 w-5" />
         </button>
 
         {/* Header */}
         <div className="text-center mb-6">
-          <div className="inline-flex p-3 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 mb-3 shadow-glow-cyan">
+          <div className="inline-flex p-3 rounded-2xl bg-sky-50 border border-sky-200 text-sky-600 mb-3">
             <Lock className="h-6 w-6" />
           </div>
-          <h3 className="text-xl font-extrabold text-white tracking-tight">
-            {isRegister ? 'Create HydroSense Account' : 'Secure Groundwater Portal Access'}
+          <h3 className="text-xl font-bold text-slate-900 tracking-tight">
+            {isRegister ? 'Create HydroSense Account' : 'Sign In to HydroSense'}
           </h3>
-          <p className="text-xs text-slate-400 mt-1">
-            Role-Based Access Control (RBAC) • JWT Encrypted Session
+          <p className="text-xs text-slate-500 mt-1">
+            Sign in to resolve alerts and manage groundwater stations
           </p>
         </div>
 
-        {/* 1-Click Demo Logins (Super convenient for recruiters & live demo) */}
+        {/* 1-Click Demo Access */}
         {!isRegister && (
-          <div className="mb-6 p-3.5 rounded-xl bg-[#111e38]/80 border border-slate-700/70 space-y-2">
-            <div className="text-[11px] font-bold text-amber-400 uppercase tracking-wider flex items-center space-x-1.5">
-              <Zap className="h-3.5 w-3.5" />
-              <span>Instant 1-Click Demo Access:</span>
+          <div className="mb-6 p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div className="text-[11px] font-bold text-slate-600 uppercase tracking-wider flex items-center space-x-1.5">
+              <Zap className="h-3.5 w-3.5 text-sky-600" />
+              <span>1-Click Demo Access</span>
             </div>
-            <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
               <button
                 type="button"
+                disabled={loading}
                 onClick={() => handleQuickDemo('admin@hydrosense.ai', 'Admin@2026')}
-                className="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-left transition cursor-pointer"
+                className="p-2.5 rounded-xl bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-left transition cursor-pointer shadow-sm disabled:opacity-50"
               >
-                <div className="font-bold text-cyan-300">👑 Chief Admin</div>
-                <div className="text-[10px] text-slate-400">Full Resolution & Controls</div>
+                <div className="font-bold text-sky-700 flex items-center space-x-1.5">
+                  <Shield className="h-3.5 w-3.5" />
+                  <span>Admin</span>
+                </div>
+                <div className="text-[11px] text-slate-500 mt-0.5">Full alert &amp; station control</div>
               </button>
 
               <button
                 type="button"
+                disabled={loading}
                 onClick={() => handleQuickDemo('officer@hydrosense.ai', 'Officer@2026')}
-                className="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-left transition cursor-pointer"
+                className="p-2.5 rounded-xl bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-left transition cursor-pointer shadow-sm disabled:opacity-50"
               >
-                <div className="font-bold text-emerald-300">🛠️ Field Officer</div>
-                <div className="text-[10px] text-slate-400">Telemetry & Analytics</div>
+                <div className="font-bold text-emerald-700 flex items-center space-x-1.5">
+                  <Wrench className="h-3.5 w-3.5" />
+                  <span>Field Officer</span>
+                </div>
+                <div className="text-[11px] text-slate-500 mt-0.5">Monitoring &amp; alerts</div>
               </button>
             </div>
           </div>
@@ -131,8 +137,8 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess }) {
 
         {/* Error Alert */}
         {error && (
-          <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center space-x-2">
-            <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+          <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center space-x-2">
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
             <span>{error}</span>
           </div>
         )}
@@ -141,61 +147,61 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess }) {
         <form onSubmit={handleSubmit} className="space-y-4">
           {isRegister && (
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Full Name</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Full Name</label>
               <div className="relative">
-                <User className="h-4 w-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <User className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   required
                   placeholder="e.g. Dr. Rajesh Sharma"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="w-full bg-[#111e38] border border-slate-700 text-slate-200 text-xs rounded-xl pl-9 pr-3 py-2.5 focus:outline-none focus:border-cyan-500"
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-900 text-xs rounded-xl pl-9 pr-3 py-2.5 focus:outline-none focus:border-sky-500 focus:bg-white placeholder-slate-400"
                 />
               </div>
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Official Email</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Email Address</label>
             <div className="relative">
-              <Mail className="h-4 w-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Mail className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="email"
                 required
                 placeholder="name@hydrosense.ai"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-[#111e38] border border-slate-700 text-slate-200 text-xs rounded-xl pl-9 pr-3 py-2.5 focus:outline-none focus:border-cyan-500"
+                className="w-full bg-slate-50 border border-slate-200 text-slate-900 text-xs rounded-xl pl-9 pr-3 py-2.5 focus:outline-none focus:border-sky-500 focus:bg-white placeholder-slate-400"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Password</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
             <div className="relative">
-              <KeyRound className="h-4 w-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <KeyRound className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="password"
                 required
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-[#111e38] border border-slate-700 text-slate-200 text-xs rounded-xl pl-9 pr-3 py-2.5 focus:outline-none focus:border-cyan-500"
+                className="w-full bg-slate-50 border border-slate-200 text-slate-900 text-xs rounded-xl pl-9 pr-3 py-2.5 focus:outline-none focus:border-sky-500 focus:bg-white placeholder-slate-400"
               />
             </div>
           </div>
 
           {isRegister && (
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Requested Role</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Role</label>
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
-                className="w-full bg-[#111e38] border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2.5 focus:outline-none focus:border-cyan-500"
+                className="w-full bg-slate-50 border border-slate-200 text-slate-900 text-xs rounded-xl px-3 py-2.5 focus:outline-none focus:border-sky-500 focus:bg-white"
               >
                 <option value="OPERATOR">Field Officer (Operator)</option>
-                <option value="VIEWER">Public Environmental Auditor (Viewer)</option>
+                <option value="VIEWER">Public Auditor (Viewer)</option>
                 <option value="ADMIN">Chief Hydrogeologist (Admin)</option>
               </select>
             </div>
@@ -204,22 +210,22 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess }) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-2 flex items-center justify-center space-x-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold py-2.5 rounded-xl shadow-lg shadow-cyan-500/25 transition cursor-pointer disabled:opacity-50 text-xs"
+            className="w-full mt-2 flex items-center justify-center space-x-2 bg-sky-600 hover:bg-sky-700 text-white font-semibold py-2.5 rounded-xl shadow-sm transition cursor-pointer disabled:opacity-50 text-xs"
           >
-            <span>{loading ? 'Authenticating...' : isRegister ? 'Register Account' : 'Sign In to Portal'}</span>
+            <span>{loading ? 'Signing in...' : isRegister ? 'Create Account' : 'Sign In'}</span>
             <ArrowRight className="h-4 w-4" />
           </button>
         </form>
 
         {/* Toggle between Login and Register */}
-        <div className="mt-5 text-center text-xs text-slate-400">
+        <div className="mt-5 text-center text-xs text-slate-500">
           {isRegister ? (
             <span>
               Already have an account?{' '}
               <button
                 type="button"
                 onClick={() => setIsRegister(false)}
-                className="text-cyan-400 font-bold hover:underline cursor-pointer"
+                className="text-sky-600 font-semibold hover:underline cursor-pointer"
               >
                 Sign In
               </button>
@@ -230,7 +236,7 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess }) {
               <button
                 type="button"
                 onClick={() => setIsRegister(true)}
-                className="text-cyan-400 font-bold hover:underline cursor-pointer"
+                className="text-sky-600 font-semibold hover:underline cursor-pointer"
               >
                 Create Account
               </button>

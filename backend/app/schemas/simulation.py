@@ -75,3 +75,5 @@ class SimulationResponse(BaseModel):
     key_predictors: List[PredictorSensitivity]
     scientific_summary: str
     policy_recommendations: List[str]
+    how_it_works_steps: List[Dict[str, str]] = Field(default_factory=list)
+    metric_effects: List[Dict[str, str]] = Field(default_factory=list)

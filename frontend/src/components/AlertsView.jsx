@@ -3,13 +3,11 @@ import axios from 'axios';
 import {
   AlertTriangle,
   ShieldAlert,
-  ShieldCheck,
   CheckCircle2,
   Clock,
   Filter,
   RefreshCw,
   Radio,
-  MapPin,
   Check,
   Zap,
 } from 'lucide-react';
@@ -24,11 +22,9 @@ export default function AlertsView({ onAlertResolved, currentUser, onOpenLogin }
   const fetchAlerts = async () => {
     try {
       setLoading(true);
-      // Fetch summary counters
       const sumRes = await axios.get('/api/alerts/summary');
       setSummary(sumRes.data);
 
-      // Fetch alerts list
       let url = '/api/alerts/?limit=100';
       if (filterState === 'ACTIVE') url += '&is_resolved=false';
       if (filterState === 'RESOLVED') url += '&is_resolved=true';
@@ -56,13 +52,13 @@ export default function AlertsView({ onAlertResolved, currentUser, onOpenLogin }
     try {
       setResolvingId(alertId);
       const res = await axios.patch(`/api/alerts/${alertId}/resolve`);
-      
-      // Update local alerts list state
+
       setAlerts((prev) =>
-        prev.map((a) => (a.id === alertId ? { ...a, is_resolved: true, resolved_at: res.data.resolved_at } : a))
+        prev.map((a) =>
+          a.id === alertId ? { ...a, is_resolved: true, resolved_at: res.data.resolved_at } : a
+        )
       );
 
-      // Refresh summary
       const sumRes = await axios.get('/api/alerts/summary');
       setSummary(sumRes.data);
 
@@ -79,90 +75,92 @@ export default function AlertsView({ onAlertResolved, currentUser, onOpenLogin }
   return (
     <div className="space-y-6">
       {/* Top Header & Refresh */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#0c1427]/80 backdrop-blur-md p-5 rounded-2xl border border-slate-800/80 shadow-xl">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center space-x-2">
-            <Radio className="h-5 w-5 text-amber-400 animate-pulse" />
-            <span>Real-Time Incident Audit & Sensor Telemetry Feed</span>
+          <h2 className="text-xl font-bold text-slate-900 flex items-center space-x-2">
+            <Radio className="h-5 w-5 text-amber-600" />
+            <span>Alerts &amp; Incident Feed</span>
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
-            Automated event log for aquifer depletion warnings, hardware faults, and operator resolutions
+          <p className="text-xs text-slate-500 mt-1">
+            Water level warnings, station anomalies, and resolved field actions
           </p>
         </div>
 
         <button
           onClick={fetchAlerts}
-          className="flex items-center space-x-2 bg-[#111e38] hover:bg-slate-700 text-slate-200 px-4 py-2.5 rounded-xl text-xs font-semibold transition self-start md:self-auto cursor-pointer border border-slate-700 shadow"
+          className="flex items-center space-x-2 bg-slate-100 hover:bg-slate-200 text-slate-800 px-4 py-2 rounded-xl text-xs font-semibold transition self-start md:self-auto cursor-pointer border border-slate-200"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>Refresh Feed</span>
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-sky-600' : ''}`} />
+          <span>Refresh</span>
         </button>
       </div>
 
       {/* Summary KPI Badges */}
       {summary && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-          <div className="bg-[#0c1427]/80 backdrop-blur-md border border-slate-800/80 rounded-2xl p-5 flex items-center justify-between shadow-lg">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 flex items-center justify-between shadow-sm">
             <div>
-              <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block">
-                Unresolved Incidents
+              <span className="text-xs text-slate-500 font-semibold block">
+                Active Alerts
               </span>
-              <div className="text-3xl font-extrabold text-amber-400 mt-1 font-mono">
+              <div className="text-3xl font-bold text-amber-600 mt-1 font-mono">
                 {summary.unresolved_alerts}
               </div>
             </div>
-            <div className="p-3 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+            <div className="p-3 rounded-xl bg-amber-50 text-amber-600 border border-amber-200">
               <AlertTriangle className="h-6 w-6" />
             </div>
           </div>
 
-          <div className="bg-[#0c1427]/80 backdrop-blur-md border border-slate-800/80 rounded-2xl p-5 flex items-center justify-between shadow-lg">
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 flex items-center justify-between shadow-sm">
             <div>
-              <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block">
-                Critical Depletions
+              <span className="text-xs text-slate-500 font-semibold block">
+                Critical Alerts
               </span>
-              <div className="text-3xl font-extrabold text-rose-400 mt-1 font-mono">
+              <div className="text-3xl font-bold text-rose-600 mt-1 font-mono">
                 {summary.critical_alerts}
               </div>
             </div>
-            <div className="p-3 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20">
+            <div className="p-3 rounded-xl bg-rose-50 text-rose-600 border border-rose-200">
               <ShieldAlert className="h-6 w-6" />
             </div>
           </div>
 
-          <div className="bg-[#0c1427]/80 backdrop-blur-md border border-slate-800/80 rounded-2xl p-5 flex items-center justify-between shadow-lg">
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 flex items-center justify-between shadow-sm">
             <div>
-              <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block">
-                Warning Thresholds
+              <span className="text-xs text-slate-500 font-semibold block">
+                Warning Alerts
               </span>
-              <div className="text-3xl font-extrabold text-yellow-400 mt-1 font-mono">
+              <div className="text-3xl font-bold text-slate-900 mt-1 font-mono">
                 {summary.warning_alerts}
               </div>
             </div>
-            <div className="p-3 rounded-xl bg-yellow-500/10 text-yellow-400 border border-yellow-500/20">
+            <div className="p-3 rounded-xl bg-sky-50 text-sky-600 border border-sky-200">
               <Zap className="h-6 w-6" />
             </div>
           </div>
         </div>
       )}
 
-      {/* Filter Tabs */}
-      <div className="flex items-center space-x-1.5 bg-[#0b1325]/80 p-1.5 rounded-xl border border-slate-800/80 self-start">
-        <Filter className="h-4 w-4 text-slate-500 ml-2 mr-1" />
-        <span className="text-xs text-slate-400 font-semibold mr-2">Filter:</span>
+      {/* Filter Pills */}
+      <div className="flex flex-wrap items-center gap-1.5 bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm w-fit">
+        <div className="flex items-center space-x-1.5 px-2 text-slate-500">
+          <Filter className="h-3.5 w-3.5" />
+          <span className="text-xs font-semibold">Filter:</span>
+        </div>
         {[
-          { id: 'ACTIVE', label: 'Active Incidents' },
-          { id: 'ALL', label: 'All Events' },
-          { id: 'CRITICAL', label: 'Critical Only' },
-          { id: 'RESOLVED', label: 'Resolved Archive' },
+          { id: 'ACTIVE', label: 'Active' },
+          { id: 'ALL', label: 'All' },
+          { id: 'CRITICAL', label: 'Critical' },
+          { id: 'RESOLVED', label: 'Resolved' },
         ].map((f) => (
           <button
             key={f.id}
             onClick={() => setFilterState(f.id)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
               filterState === f.id
-                ? 'bg-amber-500 text-slate-950 font-bold shadow-md shadow-amber-500/20'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                ? 'bg-sky-600 text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
             {f.label}
@@ -170,30 +168,31 @@ export default function AlertsView({ onAlertResolved, currentUser, onOpenLogin }
         ))}
       </div>
 
-      {/* Incidents Table / List */}
-      <div className="bg-[#0c1427]/80 backdrop-blur-md border border-slate-800/80 rounded-2xl overflow-hidden shadow-2xl">
+      {/* Incidents List */}
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
         {loading ? (
-          <div className="p-12 text-center text-cyan-400 text-sm animate-pulse">
-            Loading real-time audit trail...
+          <div className="p-12 text-center text-sky-600 text-sm font-medium animate-pulse">
+            Loading alerts...
           </div>
         ) : alerts.length === 0 ? (
-          <div className="p-16 text-center text-slate-500 space-y-2">
-            <CheckCircle2 className="h-10 w-10 text-emerald-500 mx-auto" />
-            <h4 className="text-base font-semibold text-slate-300">No Incidents Found</h4>
-            <p className="text-xs text-slate-500">All regional observation wells are operating within acceptable safety parameters.</p>
+          <div className="p-14 text-center text-slate-500 space-y-2">
+            <CheckCircle2 className="h-10 w-10 text-emerald-600 mx-auto" />
+            <h4 className="text-base font-semibold text-slate-900">No Alerts Found</h4>
+            <p className="text-xs text-slate-500">
+              All stations in this view are operating within safe water depth limits.
+            </p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-800/80">
+          <div className="divide-y divide-slate-200">
             {alerts.map((alert) => {
               const isCrit = alert.severity === 'CRITICAL';
-              const isAnomaly = alert.category === 'ANOMALY';
               const isResolved = alert.is_resolved;
 
               return (
                 <div
                   key={alert.id}
-                  className={`p-5 transition flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-800/40 ${
-                    !isResolved ? (isCrit ? 'bg-red-500/5' : 'bg-amber-500/5') : ''
+                  className={`p-5 transition flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-50 ${
+                    !isResolved ? (isCrit ? 'bg-rose-50/40' : 'bg-amber-50/40') : ''
                   }`}
                 >
                   {/* Left Column: Icon & Details */}
@@ -201,10 +200,8 @@ export default function AlertsView({ onAlertResolved, currentUser, onOpenLogin }
                     <div
                       className={`p-2.5 rounded-xl mt-0.5 shrink-0 ${
                         isCrit
-                          ? 'bg-red-500/20 text-red-400 border border-red-500/30'
-                          : isAnomaly
-                          ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30'
-                          : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                          ? 'bg-rose-50 text-rose-600 border border-rose-200'
+                          : 'bg-amber-50 text-amber-600 border border-amber-200'
                       }`}
                     >
                       {isCrit ? (
@@ -214,51 +211,56 @@ export default function AlertsView({ onAlertResolved, currentUser, onOpenLogin }
                       )}
                     </div>
 
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <div className="flex items-center space-x-2 flex-wrap gap-y-1">
                         <span
-                          className={`text-xs px-2 py-0.5 rounded font-black tracking-wider ${
+                          className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wide ${
                             isCrit
-                              ? 'bg-red-500 text-slate-950'
-                              : 'bg-amber-500 text-slate-950'
+                              ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                              : 'bg-amber-50 text-amber-700 border border-amber-200'
                           }`}
                         >
                           {alert.severity}
                         </span>
 
-                        <span className="text-xs font-mono font-bold text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20">
+                        <span className="text-xs font-mono font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md border border-sky-200">
                           {alert.station_id}
                         </span>
 
-                        <span className="text-xs text-slate-400 bg-slate-800 px-2 py-0.5 rounded">
+                        <span className="text-xs text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
                           {alert.category}
                         </span>
 
                         {isResolved ? (
-                          <span className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded font-medium flex items-center space-x-1">
+                          <span className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-medium flex items-center space-x-1">
                             <Check className="h-3 w-3" />
                             <span>Resolved</span>
                           </span>
                         ) : (
-                          <span className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded font-medium animate-pulse">
-                            Active Incident
+                          <span className="text-xs text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full font-medium">
+                            Active
                           </span>
                         )}
                       </div>
 
-                      <p className="text-sm font-semibold text-slate-200">{alert.message}</p>
+                      <p className="text-sm font-semibold text-slate-900">{alert.message}</p>
 
-                      <div className="flex items-center space-x-4 text-xs text-slate-500">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
                         <span className="flex items-center space-x-1">
                           <Clock className="h-3.5 w-3.5" />
                           <span>{new Date(alert.timestamp).toLocaleString()}</span>
                         </span>
                         {alert.water_level_mbgl && (
-                          <span>Depth: <strong className="text-slate-300">{alert.water_level_mbgl} mbgl</strong></span>
+                          <span>
+                            Water Depth:{' '}
+                            <strong className="text-slate-800 font-mono">
+                              {alert.water_level_mbgl} mbgl
+                            </strong>
+                          </span>
                         )}
                         {isResolved && alert.resolved_at && (
-                          <span className="text-emerald-500">
-                            Closed: {new Date(alert.resolved_at).toLocaleTimeString()}
+                          <span className="text-emerald-700">
+                            Resolved: {new Date(alert.resolved_at).toLocaleTimeString()}
                           </span>
                         )}
                       </div>
@@ -271,15 +273,19 @@ export default function AlertsView({ onAlertResolved, currentUser, onOpenLogin }
                       <button
                         onClick={() => handleResolveAlert(alert.id)}
                         disabled={resolvingId === alert.id}
-                        className="flex items-center space-x-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-2 rounded-lg shadow-lg shadow-emerald-600/20 transition disabled:opacity-50"
+                        className="flex items-center space-x-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-sm transition disabled:opacity-50 cursor-pointer"
                       >
                         <Check className="h-3.5 w-3.5" />
-                        <span>{resolvingId === alert.id ? 'Resolving...' : 'Mark Resolved'}</span>
+                        <span>
+                          {resolvingId === alert.id
+                            ? 'Resolving...'
+                            : currentUser
+                            ? 'Resolve'
+                            : 'Sign In to Resolve'}
+                        </span>
                       </button>
                     ) : (
-                      <div className="text-xs text-slate-500 font-mono">
-                        Incident Closed
-                      </div>
+                      <span className="text-xs text-slate-400 font-medium">Closed</span>
                     )}
                   </div>
                 </div>

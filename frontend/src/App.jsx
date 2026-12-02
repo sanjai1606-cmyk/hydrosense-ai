@@ -1,21 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { 
-  Droplets, 
-  Activity, 
-  AlertTriangle, 
-  ShieldCheck, 
-  RefreshCw, 
-  MapPin, 
-  LineChart, 
+import {
+  Droplets,
+  Activity,
+  AlertTriangle,
+  ShieldCheck,
+  RefreshCw,
+  MapPin,
+  LineChart,
   Radio,
   FlaskConical,
-  Sparkles,
   Lock,
   LogOut,
-  User,
-  Shield,
-  Zap
 } from 'lucide-react';
 import MapView from './components/MapView.jsx';
 import ForecastView from './components/ForecastView.jsx';
@@ -79,7 +75,7 @@ export default function App() {
       const res = await axios.get('/api/analytics/overview');
       setOverview(res.data);
     } catch (err) {
-      console.error("Failed to load overview data", err);
+      console.error('Failed to load overview data', err);
     } finally {
       setLoading(false);
     }
@@ -95,61 +91,55 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#070b16] text-slate-100 flex flex-col font-sans selection:bg-cyan-500 selection:text-slate-950">
-      {/* Subtle Ambient Cosmic Background Glow */}
-      <div className="fixed inset-0 bg-cosmic-glow pointer-events-none z-0"></div>
-
-      {/* Top Navbar */}
-      <header className="border-b border-slate-800/80 bg-[#0c1427]/85 backdrop-blur-xl sticky top-0 z-50 shadow-2xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center space-x-3.5">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-cyan-500/20 to-blue-600/30 flex items-center justify-center text-cyan-400 border border-cyan-500/40 shadow-glow-cyan">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-sky-600 selection:text-white">
+      {/* Sticky Light Header */}
+      <header className="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center space-x-3 min-w-0">
+            <div className="h-10 w-10 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600 shrink-0">
               <Droplets className="h-5 w-5" />
             </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <h1 className="font-extrabold text-lg text-white tracking-tight">HydroSense AI</h1>
-                <span className="text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">
-                  v2.0 Pro
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-400 font-medium hidden sm:block">
-                Real-Time DWLR Telemetry & Aquifer Intelligence Grid
+            <div className="min-w-0">
+              <h1 className="font-bold text-lg text-slate-900 tracking-tight truncate">
+                HydroSense AI
+              </h1>
+              <p className="text-xs text-slate-500 font-medium hidden sm:block truncate">
+                Groundwater Monitoring &amp; Forecasting
               </p>
             </div>
           </div>
 
-          {/* Right Action Cluster: Status + User Auth Controls */}
-          <div className="flex items-center space-x-3 sm:space-x-4">
-            <div className="hidden md:flex items-center space-x-2 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-3 py-1.5 rounded-full backdrop-blur-md">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span className="font-semibold">FastAPI & ML Active</span>
+          {/* Right Action Cluster: Network Status + Auth + Refresh */}
+          <div className="flex items-center space-x-2.5 sm:space-x-3 shrink-0">
+            <div className="hidden md:flex items-center space-x-2 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span className="font-semibold">Live Network</span>
             </div>
 
             {/* User Session Controller */}
             {currentUser ? (
-              <div className="flex items-center space-x-2.5 bg-[#111e38] border border-slate-700/80 px-3 py-1.5 rounded-xl shadow-inner">
+              <div className="flex items-center space-x-2.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl">
                 <div className="text-left hidden sm:block">
-                  <div className="text-xs font-bold text-white flex items-center space-x-1.5">
+                  <div className="text-xs font-bold text-slate-900 flex items-center space-x-1.5">
                     <span>{currentUser.full_name?.split(' ')[0] || 'Officer'}</span>
                     <span
-                      className={`text-[9px] px-1.5 py-0.2 rounded font-extrabold uppercase ${
+                      className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold uppercase ${
                         currentUser.role === 'ADMIN'
-                          ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
+                          ? 'bg-rose-50 text-rose-700 border border-rose-200'
                           : currentUser.role === 'OPERATOR'
-                          ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
-                          : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                          ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                          : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                       }`}
                     >
                       {currentUser.role}
                     </span>
                   </div>
-                  <div className="text-[10px] text-slate-400">{currentUser.email}</div>
+                  <div className="text-[11px] text-slate-500">{currentUser.email}</div>
                 </div>
 
                 <button
                   onClick={handleLogout}
-                  className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-slate-800 transition cursor-pointer"
+                  className="p-1.5 text-slate-500 hover:text-rose-600 rounded-lg hover:bg-slate-200/70 transition cursor-pointer"
                   title="Sign Out"
                 >
                   <LogOut className="h-4 w-4" />
@@ -158,34 +148,37 @@ export default function App() {
             ) : (
               <button
                 onClick={() => setIsLoginModalOpen(true)}
-                className="flex items-center space-x-1.5 px-3.5 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 text-xs font-bold rounded-xl shadow-lg shadow-cyan-500/20 transition cursor-pointer"
+                className="flex items-center space-x-1.5 px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded-xl shadow-sm transition cursor-pointer"
               >
                 <Lock className="h-3.5 w-3.5" />
-                <span>Portal Login</span>
+                <span>Sign In</span>
               </button>
             )}
 
-            <button 
+            <button
               onClick={fetchOverview}
-              className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800/80 transition cursor-pointer border border-transparent hover:border-slate-700"
-              title="Refresh Telemetry"
+              className="p-2 text-slate-500 hover:text-slate-900 rounded-xl hover:bg-slate-100 transition cursor-pointer border border-slate-200 bg-white"
+              title="Refresh Data"
             >
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin text-sky-600' : ''}`} />
             </button>
           </div>
         </div>
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full relative z-10">
-        {/* Navigation Tabs (Segmented Control Pill Bar) */}
-        <div className="bg-[#0b1325]/80 p-1.5 rounded-2xl border border-slate-800/80 backdrop-blur-lg flex flex-wrap gap-1.5 mb-8 shadow-xl">
+      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 w-full">
+        {/* Segmented Navigation Tabs */}
+        <nav
+          aria-label="Primary navigation"
+          className="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap gap-1.5 mb-6 sm:mb-8"
+        >
           {[
-            { id: 'overview', label: 'Dashboard Overview', icon: Activity },
-            { id: 'map', label: 'Geospatial Grid', icon: MapPin },
-            { id: 'charts', label: 'AI Trend Forecast', icon: LineChart },
-            { id: 'simulation', label: 'Scenario Simulator', icon: FlaskConical },
-            { id: 'alerts', label: 'Incident Audit & Alerts', icon: Radio },
+            { id: 'overview', label: 'Overview', icon: Activity },
+            { id: 'map', label: 'Map View', icon: MapPin },
+            { id: 'charts', label: 'AI Forecast', icon: LineChart },
+            { id: 'simulation', label: 'What-If Simulator', icon: FlaskConical },
+            { id: 'alerts', label: 'Alerts', icon: Radio },
           ].map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -194,9 +187,9 @@ export default function App() {
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
-                  isActive 
-                    ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-bold shadow-lg shadow-cyan-500/25' 
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                  isActive
+                    ? 'bg-sky-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -204,85 +197,92 @@ export default function App() {
               </button>
             );
           })}
-        </div>
+        </nav>
 
-        {/* Live KPI Metric Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+        {/* 4 Clean KPI Summary Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-6 sm:mb-8">
           {/* Card 1: Monitored Stations */}
-          <div className="bg-[#0c1427]/80 backdrop-blur-md border border-slate-800/80 rounded-2xl p-5 hover:border-slate-700 transition shadow-lg">
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:border-slate-300 transition">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Monitored Wells</span>
-              <div className="p-2 rounded-xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+              <span className="text-xs font-semibold text-slate-500">Monitored Stations</span>
+              <div className="p-2 rounded-xl bg-sky-50 text-sky-600 border border-sky-200">
                 <MapPin className="h-4 w-4" />
               </div>
             </div>
-            <div className="text-3xl font-extrabold text-white mb-1 font-mono tracking-tight">
+            <div className="text-3xl font-bold text-slate-900 mb-1 font-mono tracking-tight">
               {overview ? overview.total_stations : '--'}
             </div>
-            <p className="text-xs text-slate-500">Active regional DWLR telemetry stations</p>
+            <p className="text-xs text-slate-500">Active groundwater monitoring wells</p>
           </div>
 
           {/* Card 2: Average Water Depth */}
-          <div className="bg-[#0c1427]/80 backdrop-blur-md border border-slate-800/80 rounded-2xl p-5 hover:border-slate-700 transition shadow-lg">
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:border-slate-300 transition">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Network Average Depth</span>
-              <div className="p-2 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20">
+              <span className="text-xs font-semibold text-slate-500">Water Depth (mbgl)</span>
+              <div className="p-2 rounded-xl bg-sky-50 text-sky-600 border border-sky-200">
                 <Droplets className="h-4 w-4" />
               </div>
             </div>
-            <div className="text-3xl font-extrabold text-white mb-1 font-mono tracking-tight">
-              {overview ? `${overview.average_water_level_mbgl}` : '--'} <span className="text-sm font-normal text-slate-400 font-sans">mbgl</span>
+            <div className="text-3xl font-bold text-slate-900 mb-1 font-mono tracking-tight">
+              {overview ? `${overview.average_water_level_mbgl}` : '--'}{' '}
+              <span className="text-sm font-medium text-slate-500 font-sans">mbgl</span>
             </div>
-            <p className="text-xs text-slate-500">Meters below ground level</p>
+            <p className="text-xs text-slate-500">Average meters below ground level</p>
           </div>
 
-          {/* Card 3: Aquifer Health Distribution */}
-          <div className="bg-[#0c1427]/80 backdrop-blur-md border border-slate-800/80 rounded-2xl p-5 hover:border-slate-700 transition shadow-lg">
+          {/* Card 3: Aquifer Health */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:border-slate-300 transition">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Aquifer Health Status</span>
-              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <span className="text-xs font-semibold text-slate-500">Aquifer Health</span>
+              <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200">
                 <ShieldCheck className="h-4 w-4" />
               </div>
             </div>
             {overview ? (
-              <div className="flex space-x-2.5 text-xs font-bold pt-1 font-mono">
-                <span className="px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">Safe: {overview.health_distribution.Safe || 0}</span>
-                <span className="px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/30">Semi: {overview.health_distribution['Semi-Critical'] || 0}</span>
-                <span className="px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/30">Crit: {overview.health_distribution.Critical || 0}</span>
+              <div className="flex flex-wrap gap-1.5 text-xs font-semibold pt-1">
+                <span className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Safe: {overview.health_distribution.Safe || 0}
+                </span>
+                <span className="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200">
+                  Semi: {overview.health_distribution['Semi-Critical'] || 0}
+                </span>
+                <span className="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200">
+                  Crit: {overview.health_distribution.Critical || 0}
+                </span>
               </div>
-            ) : '--'}
-            <p className="text-xs text-slate-500 mt-2.5">CGWB evaluation classification</p>
+            ) : (
+              <div className="text-2xl font-bold text-slate-400">--</div>
+            )}
+            <p className="text-xs text-slate-500 mt-2.5">Station status breakdown</p>
           </div>
 
           {/* Card 4: Active Alerts */}
-          <div className="bg-[#0c1427]/80 backdrop-blur-md border border-slate-800/80 rounded-2xl p-5 hover:border-slate-700 transition shadow-lg">
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:border-slate-300 transition">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Active Incidents</span>
-              <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+              <span className="text-xs font-semibold text-slate-500">Active Alerts</span>
+              <div className="p-2 rounded-xl bg-amber-50 text-amber-600 border border-amber-200">
                 <AlertTriangle className="h-4 w-4" />
               </div>
             </div>
-            <div className="text-3xl font-extrabold text-amber-400 mb-1 font-mono tracking-tight">
+            <div className="text-3xl font-bold text-amber-600 mb-1 font-mono tracking-tight">
               {overview ? overview.active_alerts_count : '--'}
             </div>
-            <p className="text-xs text-slate-500">Unresolved depletion warnings</p>
+            <p className="text-xs text-slate-500">Unresolved water level warnings</p>
           </div>
         </div>
 
-        {/* Tab 1: Dashboard Overview (Executive Command Center) */}
+        {/* Tab 1: Overview */}
         {activeTab === 'overview' && (
-          <DashboardOverview 
+          <DashboardOverview
             onSelectStation={handleStationSelect}
             onNavigateTab={(tab) => setActiveTab(tab)}
           />
         )}
 
-        {/* Tab 2: Geospatial Grid (Interactive Satellite GIS Map) */}
-        {activeTab === 'map' && (
-          <MapView onSelectStation={handleStationSelect} />
-        )}
+        {/* Tab 2: Map View */}
+        {activeTab === 'map' && <MapView onSelectStation={handleStationSelect} />}
 
-        {/* Tab 3: AI Trend Forecast */}
+        {/* Tab 3: AI Forecast */}
         {activeTab === 'charts' && (
           <ForecastView
             selectedStationId={selectedStationForForecast?.id}
@@ -290,15 +290,13 @@ export default function App() {
           />
         )}
 
-        {/* Tab 4: Scenario Simulator */}
-        {activeTab === 'simulation' && (
-          <SimulationView />
-        )}
+        {/* Tab 4: What-If Simulator */}
+        {activeTab === 'simulation' && <SimulationView />}
 
-        {/* Tab 5: Incident Audit & Alerts */}
+        {/* Tab 5: Alerts */}
         {activeTab === 'alerts' && (
-          <AlertsView 
-            onAlertResolved={fetchOverview} 
+          <AlertsView
+            onAlertResolved={fetchOverview}
             currentUser={currentUser}
             onOpenLogin={() => setIsLoginModalOpen(true)}
           />
@@ -312,9 +310,9 @@ export default function App() {
         onLoginSuccess={handleLoginSuccess}
       />
 
-      {/* Footer */}
-      <footer className="border-t border-slate-800/80 py-5 bg-[#070b16] text-center text-xs text-slate-500 relative z-10">
-        HydroSense AI • Real-Time Groundwater Telemetry & Predictive Simulation Platform
+      {/* Clean Light Footer */}
+      <footer className="border-t border-slate-200 py-5 bg-white text-center text-xs text-slate-500">
+        HydroSense AI &bull; Groundwater Monitoring &amp; Forecasting
       </footer>
     </div>
   );
